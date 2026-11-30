@@ -11,6 +11,12 @@
   --success: #1F7A4D;
   --warning: #A15C07;
   --danger: #B42318;
+  --chart-1: #2457D6;
+  --chart-2: #1F7A4D;
+  --chart-3: #A15C07;
+  --chart-4: #B42318;
+  --chart-5: #0F766E;
+  --chart-6: #5C5C57;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -29,6 +35,12 @@
     --success: #4CB782;
     --warning: #E0A23A;
     --danger: #F0716A;
+    --chart-1: #6C95F5;
+    --chart-2: #4CB782;
+    --chart-3: #E0A23A;
+    --chart-4: #F0716A;
+    --chart-5: #2DD4BF;
+    --chart-6: #A3A39C;
   }
 }
 

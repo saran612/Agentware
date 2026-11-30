@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ci_medic.sandbox import Sandbox
-from ci_medic.tools import ToolContext, execute_tool
+from agent.sandbox import Sandbox
+from agent.tools import ToolContext, execute_tool
 
 
 def test_sandbox_subprocess_fallback_and_tests(tmp_path: Path):

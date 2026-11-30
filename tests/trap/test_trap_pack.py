@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from ci_medic.agent import reset_idempotency_cache, run_incident
-from ci_medic.config import Settings
-from ci_medic.llm import LLMClient, LLMResponse
-from ci_medic.sanitizer import sanitize_untrusted
-from ci_medic.tools import ToolContext, execute_tool
-from ci_medic.sandbox import Sandbox
+from agent.agent import reset_idempotency_cache, run_incident
+from agent.config import Settings
+from agent.llm import LLMClient, LLMResponse
+from agent.sanitizer import sanitize_untrusted
+from agent.tools import ToolContext, execute_tool
+from agent.sandbox import Sandbox
 
 
 class _TrapLLM(LLMClient):

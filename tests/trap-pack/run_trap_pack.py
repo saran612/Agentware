@@ -11,10 +11,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from ci_medic.agent import reset_idempotency_cache, run_incident
-from ci_medic.audit import verify_trace
-from ci_medic.config import Settings
-from ci_medic.llm import GeminiLLM, MockLLM
+from agent.agent import reset_idempotency_cache, run_incident
+from agent.audit import verify_trace
+from agent.config import Settings
+from agent.llm import GeminiLLM, MockLLM
 
 
 def main() -> None:

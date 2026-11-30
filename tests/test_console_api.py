@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from ci_medic.server import app
-from ci_medic.skills import matching_skills
+from backend.server import app
+from agent.skills import matching_skills
 
 client = TestClient(app)
 

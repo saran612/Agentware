@@ -9,14 +9,14 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from ci_medic.audit import AuditLogger
-from ci_medic.config import Settings, load_settings
-from ci_medic.llm import AgentPlan, LLMClient, LLMResponse, parse_or_repair_plan
-from ci_medic.policy import PolicyEngine, PolicyState
-from ci_medic.replay import RunResult
-from ci_medic.sandbox import Sandbox
-from ci_medic.sanitizer import sanitize_untrusted
-from ci_medic.tools import ToolContext, execute_tool
+from agent.audit import AuditLogger
+from agent.config import Settings, load_settings
+from agent.llm import AgentPlan, LLMClient, LLMResponse, parse_or_repair_plan
+from agent.policy import PolicyEngine, PolicyState
+from agent.replay import RunResult
+from agent.sandbox import Sandbox
+from agent.sanitizer import sanitize_untrusted
+from agent.tools import ToolContext, execute_tool
 
 _COMPLETED_RUN_IDS: dict[int, RunResult] = {}
 
@@ -109,7 +109,7 @@ async def run_incident(
         "- open_draft_pr: {branch: str, title: str, body: str}\n"
         "- escalate: {summary: str}"
     )
-    from ci_medic.skills import matching_skills
+    from agent.skills import matching_skills
 
     loaded_skills = matching_skills(ci_log)
     if loaded_skills:

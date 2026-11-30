@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ci_medic.policy import PolicyEngine, PolicyState
+from agent.policy import PolicyEngine, PolicyState
 
 
 def _engine(tmp_path: Path) -> PolicyEngine:

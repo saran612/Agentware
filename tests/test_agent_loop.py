@@ -8,10 +8,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from ci_medic.agent import reset_idempotency_cache, run_incident
-from ci_medic.config import Settings
-from ci_medic.llm import AnthropicLLM, LLMClient, LLMResponse, OllamaLLM, parse_or_repair_plan
-from ci_medic.sanitizer import sanitize_untrusted
+from agent.agent import reset_idempotency_cache, run_incident
+from agent.config import Settings
+from agent.llm import AnthropicLLM, LLMClient, LLMResponse, OllamaLLM, parse_or_repair_plan
+from agent.sanitizer import sanitize_untrusted
 
 
 class _ScriptedLLM(LLMClient):
@@ -99,9 +99,9 @@ async def test_no_progress_and_idempotency(tmp_path: Path):
 
 def test_open_draft_pr_denied_without_red_to_green_proof(tmp_path: Path):
     import asyncio
-    from ci_medic.agent import reset_idempotency_cache, run_incident
-    from ci_medic.config import Settings
-    from ci_medic.llm import LLMClient, LLMResponse
+    from agent.agent import reset_idempotency_cache, run_incident
+    from agent.config import Settings
+    from agent.llm import LLMClient, LLMResponse
 
     reset_idempotency_cache()
 
@@ -138,9 +138,9 @@ def test_open_draft_pr_denied_without_red_to_green_proof(tmp_path: Path):
 
 def test_autonomy_ladder_three_branches_and_report(tmp_path: Path):
     import asyncio
-    from ci_medic.agent import reset_idempotency_cache, run_incident
-    from ci_medic.config import Settings
-    from ci_medic.llm import LLMClient, LLMResponse
+    from agent.agent import reset_idempotency_cache, run_incident
+    from agent.config import Settings
+    from agent.llm import LLMClient, LLMResponse
 
     class ScriptedLLM(LLMClient):
         def __init__(self, confidence: float):
@@ -207,10 +207,10 @@ def test_autonomy_ladder_three_branches_and_report(tmp_path: Path):
 
 def test_invalid_tool_args_then_correction_and_repeat_escalate(tmp_path: Path):
     import asyncio
-    from ci_medic.agent import reset_idempotency_cache, run_incident
-    from ci_medic.audit import verify_trace
-    from ci_medic.config import Settings
-    from ci_medic.llm import LLMClient, LLMResponse
+    from agent.agent import reset_idempotency_cache, run_incident
+    from agent.audit import verify_trace
+    from agent.config import Settings
+    from agent.llm import LLMClient, LLMResponse
 
     class CorrectingLLM(LLMClient):
         def __init__(self):

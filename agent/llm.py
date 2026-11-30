@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, Field, ValidationError
 
-from ci_medic.logger import redact_secrets
+from agent.logger import redact_secrets
 
 
 class LLMResponse(BaseModel):

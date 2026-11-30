@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Stre
 from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="CI-Medic", version="0.1.0")
-from ci_medic.console_api import router as console_router  # noqa: E402
+from backend.console_api import router as console_router  # noqa: E402
 app.include_router(console_router)
 
 _ACTIVE_TASKS: set[asyncio.Task[Any]] = set()
@@ -94,7 +94,7 @@ def list_incidents() -> dict[str, Any]:
 
 @app.get("/incidents/{run_id}/audit")
 def get_incident_audit(run_id: str) -> dict[str, Any]:
-    from ci_medic.audit import replay_trace
+    from agent.audit import replay_trace
 
     for candidate in [Path("traces") / f"real_{run_id}.jsonl", Path("traces") / f"mock_{run_id}.jsonl"]:
         if candidate.exists():
@@ -104,7 +104,7 @@ def get_incident_audit(run_id: str) -> dict[str, Any]:
 
 @app.get("/incidents/{run_id}/verify")
 def verify_incident_audit(run_id: str) -> dict[str, Any]:
-    from ci_medic.audit import verify_trace
+    from agent.audit import verify_trace
 
     for candidate in [Path("traces") / f"real_{run_id}.jsonl", Path("traces") / f"mock_{run_id}.jsonl"]:
         if candidate.exists():
@@ -123,7 +123,7 @@ def get_report(run_id: str) -> dict[str, str]:
 
 @app.post("/incidents/{run_id}/approve")
 def approve_incident(run_id: str) -> dict[str, Any]:
-    from ci_medic.audit import AuditLogger
+    from agent.audit import AuditLogger
 
     trail = AuditLogger(Path("traces") / f"decisions_{run_id}.jsonl")
     trail.append({"event": "DECISION", "run_id": run_id, "decision": "approved"})
@@ -132,7 +132,7 @@ def approve_incident(run_id: str) -> dict[str, Any]:
 
 @app.post("/incidents/{run_id}/reject")
 def reject_incident(run_id: str) -> dict[str, Any]:
-    from ci_medic.audit import AuditLogger
+    from agent.audit import AuditLogger
 
     trail = AuditLogger(Path("traces") / f"decisions_{run_id}.jsonl")
     trail.append({"event": "DECISION", "run_id": run_id, "decision": "rejected"})

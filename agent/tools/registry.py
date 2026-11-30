@@ -9,8 +9,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from ci_medic.logger import redact_secrets
-from ci_medic.sandbox import Sandbox
+from agent.logger import redact_secrets
+from agent.sandbox import Sandbox
 
 MAX_OUTPUT_CHARS = 8192
 
@@ -135,7 +135,7 @@ def execute_tool(name: str, raw_args: dict[str, Any], ctx: ToolContext) -> dict[
         return {"ok": True, "output": f"Comment recorded (dry_run={ctx.dry_run}): {_cap(args.body)}"}
 
     if name == "locate_culprit":
-        from ci_medic.locator import locate_culprit
+        from agent.locator import locate_culprit
 
         max_c = int(raw_args.get("max_checkouts", 6))
         return locate_culprit(ctx.sandbox.repo_dir, max_checkouts=max_c)

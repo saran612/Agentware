@@ -23,10 +23,10 @@ import asyncio, json, os, shutil, sys, tempfile
 from pathlib import Path
 from dotenv import load_dotenv
 load_dotenv(".env")
-from ci_medic.agent import reset_idempotency_cache, run_incident
-from ci_medic.config import Settings
-from ci_medic.llm import GeminiLLM
-from ci_medic.score import verify_real_outcome
+from agent.agent import reset_idempotency_cache, run_incident
+from agent.config import Settings
+from agent.llm import GeminiLLM
+from agent.score import verify_real_outcome
 
 fdir = Path(sys.argv[1])
 out_trace = Path(sys.argv[2])

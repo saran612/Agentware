@@ -5,7 +5,7 @@ demo:
 
 test:
 	uv run pytest -q
-	uv run python -m ci_medic.score
+	uv run python -m agent.score
 
 trap:
 	uv run pytest tests/trap/ -q || true
@@ -15,4 +15,4 @@ dashboard-build:
 
 serve:
 	@echo "Dashboard: http://localhost:8000/app"
-	uv run uvicorn ci_medic.server:app --port 8000
+	uv run uvicorn backend.server:app --port 8000

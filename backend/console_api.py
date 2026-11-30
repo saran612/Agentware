@@ -15,12 +15,12 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from ci_medic.audit import AuditLogger
-from ci_medic.config import load_settings
-from ci_medic.logger import redact_secrets
-from ci_medic.policy import PolicyEngine, PolicyState
-from ci_medic.sanitizer import sanitize_untrusted
-from ci_medic.skills import Skill, load_skills, save_skill, validate_skill
+from agent.audit import AuditLogger
+from agent.config import load_settings
+from agent.logger import redact_secrets
+from agent.policy import PolicyEngine, PolicyState
+from agent.sanitizer import sanitize_untrusted
+from agent.skills import Skill, load_skills, save_skill, validate_skill
 
 router = APIRouter()
 
@@ -106,7 +106,7 @@ def cicd_runs() -> dict[str, Any]:
                 {"id": 1004, "name": "CI", "status": "failure", "branch": "main", "handled": Path("reports/1004.md").exists()},
             ],
         }
-    from ci_medic.github_client import GitHubClient
+    from backend.github_client import GitHubClient
 
     gh = GitHubClient(token=token, repo=repo)
     runs = gh.list_failed_runs()
@@ -223,7 +223,7 @@ class HarnessRunReq(BaseModel):
 
 @router.post("/harness/run")
 def run_harness(req: HarnessRunReq) -> dict[str, Any]:
-    from ci_medic.replay import replay_fixture
+    from agent.replay import replay_fixture
 
     hid = str(uuid.uuid4())[:8]
     targets = [Path("fixtures") / req.fixture] if req.fixture else [p for p in sorted(Path("fixtures").iterdir()) if p.is_dir()]

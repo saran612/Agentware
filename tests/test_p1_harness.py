@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from ci_medic.config import load_settings, validate_no_secrets_in_templates
-from ci_medic.logger import redact_secrets
-from ci_medic.replay import replay_fixture
+from agent.config import load_settings, validate_no_secrets_in_templates
+from agent.logger import redact_secrets
+from agent.replay import replay_fixture
 
 
 def test_redact_secrets():
@@ -30,7 +30,7 @@ def test_load_settings_defaults(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("CI_MEDIC_LLM_BACKEND", raising=False)
     monkeypatch.delenv("CI_MEDIC_DRY_RUN", raising=False)
     monkeypatch.delenv("CI_MEDIC_MAX_STEPS", raising=False)
-    from ci_medic.config import Settings
+    from agent.config import Settings
 
     s = Settings(_env_file=None)
     assert s.llm_backend == "gemini"
@@ -49,7 +49,7 @@ def test_replay_all_fixtures(tmp_path: Path):
 
 def test_noop_agent_fails_every_fixable_fixture(tmp_path: Path):
     import shutil
-    from ci_medic.score import FIXABLE, verify_real_outcome
+    from agent.score import FIXABLE, verify_real_outcome
 
     for name in sorted(FIXABLE):
         f = Path("fixtures") / name

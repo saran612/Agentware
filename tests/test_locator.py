@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from ci_medic.locator import locate_culprit
+from agent.locator import locate_culprit
 
 
 def _git(repo: Path, *args: str) -> str:

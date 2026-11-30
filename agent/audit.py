@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ci_medic.logger import redact_secrets
+from agent.logger import redact_secrets
 
 
 def _hash_record(prev_hash: str, payload: dict[str, Any]) -> str:

@@ -9,11 +9,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from ci_medic.agent import reset_idempotency_cache, run_incident
-from ci_medic.audit import AuditLogger, verify_trace
-from ci_medic.config import Settings
-from ci_medic.llm import LLMClient, LLMResponse
-from ci_medic.server import app
+from agent.agent import reset_idempotency_cache, run_incident
+from agent.audit import AuditLogger, verify_trace
+from agent.config import Settings
+from agent.llm import LLMClient, LLMResponse
+from backend.server import app
 
 
 class _SlowLLM(LLMClient):
@@ -90,7 +90,7 @@ def test_server_kill_and_monitor():
 
 def test_dashboard_incidents_approve_reject_kill(tmp_path: Path, monkeypatch):
     from fastapi.testclient import TestClient
-    from ci_medic.server import app
+    from backend.server import app
 
     monkeypatch.chdir(tmp_path)
     (tmp_path / "reports").mkdir()
@@ -109,7 +109,7 @@ def test_dashboard_incidents_approve_reject_kill(tmp_path: Path, monkeypatch):
 
 def test_spa_serving_and_audit_verify_endpoints():
     from fastapi.testclient import TestClient
-    from ci_medic.server import app
+    from backend.server import app
 
     client = TestClient(app)
     assert client.get("/status").status_code == 200

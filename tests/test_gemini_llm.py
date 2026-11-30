@@ -7,7 +7,7 @@ import json
 import httpx
 import pytest
 
-from ci_medic.llm import GeminiLLM, parse_or_repair_plan
+from agent.llm import GeminiLLM, parse_or_repair_plan
 
 
 def test_gemini_success_and_auto_model_selection():
@@ -166,8 +166,8 @@ def test_gemini_429_respects_retry_after(monkeypatch):
 def test_gemini_all_models_down_escalates_cleanly(monkeypatch, tmp_path):
     import asyncio
     import time as _time
-    from ci_medic.agent import reset_idempotency_cache, run_incident
-    from ci_medic.config import Settings
+    from agent.agent import reset_idempotency_cache, run_incident
+    from agent.config import Settings
 
     monkeypatch.setattr(_time, "sleep", lambda _: None)
     reset_idempotency_cache()

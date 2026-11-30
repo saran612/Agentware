@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from ci_medic.github_client import GitHubClient
+from backend.github_client import GitHubClient
 
 
 def test_github_client_operations_and_repo_restriction():

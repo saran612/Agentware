@@ -8,7 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from ci_medic.replay import RunResult, replay_fixture
+from agent.replay import RunResult, replay_fixture
 
 FIXABLE = {"failing_unit_test", "import_error", "lint_failure", "dependency_pin_break"}
 ESCALATE_ONLY = {"timeout", "unfixable_infra_error", "missing_env_var"}

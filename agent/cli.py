@@ -6,8 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from ci_medic.audit import replay_trace, verify_trace
-from ci_medic.replay import replay_fixture
+from agent.audit import replay_trace, verify_trace
+from agent.replay import replay_fixture
 
 
 def main(argv: list[str] | None = None) -> int:

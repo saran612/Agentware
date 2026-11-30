@@ -9,9 +9,9 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from ci_medic.config import load_settings
-from ci_medic.llm import MockLLM
-from ci_medic.logger import get_logger, redact_secrets
+from agent.config import load_settings
+from agent.llm import MockLLM
+from agent.logger import get_logger, redact_secrets
 
 
 class RunResult(BaseModel):
@@ -68,7 +68,7 @@ def replay_fixture(fixture_dir: Path, traces_dir: Path | None = None) -> RunResu
         if payload.get("action") in ("open_draft_pr", "escalate") or payload.get("phase") == "REPORT":
             break
 
-    from ci_medic.audit import AuditLogger
+    from agent.audit import AuditLogger
 
     if trace_file.exists():
         trace_file.unlink()

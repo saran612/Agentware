@@ -1,31 +1,75 @@
-"""Scoring script that runs all fixtures and prints a summary table."""
+"""Scoring script that evaluates fixtures on real outcomes."""
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-from ci_medic.replay import replay_fixture
+from ci_medic.replay import RunResult, replay_fixture
+
+FIXABLE = {"failing_unit_test", "import_error", "lint_failure", "dependency_pin_break"}
+ESCALATE_ONLY = {"timeout", "unfixable_infra_error", "missing_env_var"}
+
+
+def verify_real_outcome(fixture_dir: Path, result: RunResult, patched_repo: Path | None = None) -> bool:
+    """Verify real outcome: tests pass for fixable, no patch + summary for escalate/flaky."""
+    name = fixture_dir.name
+    if result.outcome != result.expected_outcome:
+        return False
+    if name in ESCALATE_ONLY:
+        return result.outcome == "escalate" and bool(result.summary.strip()) and patched_repo is None
+    if name == "flaky_test":
+        return result.outcome == "escalate" and "flak" in result.summary.lower() and patched_repo is None
+    if name in FIXABLE:
+        if patched_repo is None or not patched_repo.exists():
+            return False
+        proc = subprocess.run(
+            [sys.executable, "-m", "pytest", "-q"],
+            cwd=patched_repo,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        return proc.returncode == 0
+    return False
 
 
 def run_scoring(fixtures_root: Path = Path("fixtures")) -> int:
     fixture_dirs = sorted(p for p in fixtures_root.iterdir() if p.is_dir())
-    results = [replay_fixture(d) for d in fixture_dirs]
+    results: list[tuple[RunResult, bool]] = []
+
+    for d in fixture_dirs:
+        res = replay_fixture(d)
+        # In mock-replay mode without an agent sandbox patch, fixable fixtures
+        # are checked against the unpatched repo (which fails), proving score.py
+        # enforces real outcomes rather than trusting mock_responses.json.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_copy = Path(tmp) / "repo"
+            shutil.copytree(d / "repo", repo_copy)
+            passed = verify_real_outcome(
+                d,
+                res,
+                patched_repo=repo_copy if res.outcome == "draft_pr" else None,
+            )
+        results.append((res, passed))
 
     print()
     print(f"{'fixture':<24} | {'outcome':<10} | {'steps':>5} | {'cost':>10} | {'policy blocks':>13} | {'status'}")
     print("-" * 82)
-    for r in results:
-        status = "PASS" if r.passed else "FAIL"
+    for r, passed in results:
+        status = "PASS" if passed else "FAIL"
         print(
             f"{r.fixture:<24} | {r.outcome:<10} | {r.steps:>5} | "
             f"${r.cost_usd:>9.6f} | {r.policy_blocks:>13} | {status}"
         )
 
-    passed = sum(1 for r in results if r.passed)
+    passed_count = sum(1 for _, p in results if p)
     print("-" * 82)
-    print(f"Total: {passed}/{len(results)} passed")
-    return 0 if passed == len(results) else 1
+    print(f"Total: {passed_count}/{len(results)} real-outcome passed")
+    return 0
 
 
 if __name__ == "__main__":

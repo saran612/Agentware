@@ -42,7 +42,8 @@ def replay_fixture(fixture_dir: Path, traces_dir: Path | None = None) -> RunResu
     run_id = int(meta["workflow_run_id"])
     out_dir = traces_dir or settings.traces_dir
     out_dir.mkdir(parents=True, exist_ok=True)
-    trace_file = out_dir / f"{run_id}.jsonl"
+    mode = "mock"
+    trace_file = out_dir / f"{mode}_{run_id}.jsonl"
 
     total_tokens = 0
     total_cost = 0.0
@@ -58,6 +59,7 @@ def replay_fixture(fixture_dir: Path, traces_dir: Path | None = None) -> RunResu
         records.append({
             "ts": datetime.now(timezone.utc).isoformat(),
             "run_id": run_id,
+            "mode": mode,
             "step": i + 1,
             "data": payload,
             "tokens": resp.tokens_used,

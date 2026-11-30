@@ -13,7 +13,9 @@ from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="CI-Medic", version="0.1.0")
 from backend.console_api import router as console_router  # noqa: E402
+from backend.metrics_api import router as metrics_router  # noqa: E402
 app.include_router(console_router)
+app.include_router(metrics_router)
 
 _ACTIVE_TASKS: set[asyncio.Task[Any]] = set()
 _EVENT_LOG: list[dict[str, Any]] = []

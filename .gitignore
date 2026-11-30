@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+traces/*.jsonl
+!traces/.gitkeep
+KILL
+.env

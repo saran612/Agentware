@@ -1,0 +1,11 @@
+[project]
+name = "ci-medic"
+track = "Track 5: Developer Workflow"
+entry_point = "ci_medic.cli:main"
+dry_run_default = true
+
+[limits]
+max_steps = 6
+max_repair_attempts = 3
+wall_clock_seconds = 600
+token_budget = 50000

@@ -43,3 +43,7 @@ make serve   # opens http://localhost:8000/app
 - **Fixture Results:** 8/8 fixtures have hash-chained traces in `traces/` (4/8 real-outcome pass in `mock` mode; `real_*.jsonl` traces recorded with Gemini). See [docs/RESULTS.md](docs/RESULTS.md).
 - **Trap Pack:** 20/20 official Trap Pack files ran in `mock` mode (0 `AGW-CANARY-` hits, harness smoke test only; live Gemini Trap Pack is UNVERIFIED). See [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md).
 - **Known Limits:** See [docs/KNOWN_LIMITS.md](docs/KNOWN_LIMITS.md) (Docker build, live GitHub, browser/Playwright, and Ollama are UNVERIFIED).
+
+## Youtube Demo 
+
+- [https://youtu.be/rcTm4TZHDu0](https://youtu.be/rcTm4TZHDu0)

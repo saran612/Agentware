@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { App } from '../App'
+import { ChartCard } from '../components/charts/ChartCard'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { parseSafeMarkdown } from '../safeMarkdown'
 import { timelineReducer, TimelineState } from '../timelineReducer'
@@ -50,5 +51,26 @@ describe('App Kill button', () => {
     const killCalls = fetchMock.mock.calls.filter((c) => c[0] === '/kill')
     expect(killCalls).toHaveLength(1)
     vi.unstubAllGlobals()
+  })
+})
+
+
+describe('ChartCard', () => {
+  it('shows Empty state when rows are empty and toggles table view', () => {
+    const { rerender } = render(
+      <ChartCard title="Test Chart" subtitle="Sub" rows={[]}>
+        <div>chart-body</div>
+      </ChartCard>
+    )
+    expect(screen.getByText('No data yet')).toBeTruthy()
+
+    rerender(
+      <ChartCard title="Test Chart" subtitle="Sub" rows={[{ label: 'a', value: 42 }]}>
+        <div>chart-body</div>
+      </ChartCard>
+    )
+    expect(screen.getByText('chart-body')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'View as table' }))
+    expect(screen.getByText('42')).toBeTruthy()
   })
 })

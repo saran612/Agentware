@@ -1,9 +1,14 @@
 import React, { useEffect, useReducer, useState } from 'react'
+import { BarChart } from './components/charts/BarChart'
+import { ChartCard } from './components/charts/ChartCard'
+import { DonutChart } from './components/charts/DonutChart'
+import { GaugeChart } from './components/charts/GaugeChart'
+import { Sparkline } from './components/charts/Sparkline'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { parseSafeMarkdown } from './safeMarkdown'
 import { StepEvent, timelineReducer } from './timelineReducer'
 
-type NavPage = 'incidents' | 'build' | 'cicd' | 'logs' | 'harness' | 'guardrails' | 'skills' | 'customize'
+type NavPage = 'overview' | 'incidents' | 'build' | 'cicd' | 'logs' | 'harness' | 'guardrails' | 'skills' | 'customize'
 
 interface Incident {
   run_id: string
@@ -29,7 +34,11 @@ function Icon({ name }: { name: string }) {
 }
 
 export function App() {
-  const [page, setPage] = useState<NavPage>('incidents')
+  const [page, setPage] = useState<NavPage>('overview')
+  const [modeFilter, setModeFilter] = useState<'all' | 'real' | 'mock'>('all')
+  const [rangeFilter, setRangeFilter] = useState<'24h' | '7d' | 'all'>('all')
+  const [metricsSummary, setMetricsSummary] = useState<any>(null)
+  const [metricsRuns, setMetricsRuns] = useState<any[]>([])
   const [chatOpen, setChatOpen] = useState(false)
   const [killed, setKilled] = useState(false)
   const [incidents, setIncidents] = useState<Incident[]>([])
@@ -64,6 +73,11 @@ export function App() {
     totalCost: 0,
     policyBlocks: 0,
   })
+
+  useEffect(() => {
+    fetch(`/metrics/summary?mode=${modeFilter}&range=${rangeFilter}`).then((r) => r.json()).then(setMetricsSummary).catch(() => {})
+    fetch(`/metrics/runs?mode=${modeFilter}&range=${rangeFilter}`).then((r) => r.json()).then((d) => setMetricsRuns(d.runs || [])).catch(() => {})
+  }, [modeFilter, rangeFilter])
 
   useEffect(() => {
     fetch('/status').then((r) => r.json()).then((d) => setKilled(Boolean(d.killed))).catch(() => {})
@@ -160,6 +174,7 @@ export function App() {
   const escalatedCount = incidents.filter((i) => i.status === 'escalate' || i.status === 'escalated').length
 
   const navItems: { id: NavPage; label: string }[] = [
+    { id: 'overview', label: 'Overview' },
     { id: 'incidents', label: 'Incidents' },
     { id: 'build', label: 'Build' },
     { id: 'cicd', label: 'CI/CD' },
@@ -186,6 +201,16 @@ export function App() {
         <header className="topbar">
           <h1 style={{ fontSize: 20, margin: 0 }}>{navItems.find((n) => n.id === page)?.label}</h1>
           <div className="topbar-right">
+            <select aria-label="Mode filter" value={modeFilter} onChange={(e) => setModeFilter(e.target.value as any)}>
+              <option value="all">All</option>
+              <option value="real">Real</option>
+              <option value="mock">Mock</option>
+            </select>
+            <select aria-label="Range filter" value={rangeFilter} onChange={(e) => setRangeFilter(e.target.value as any)}>
+              <option value="all">All time</option>
+              <option value="7d">7d</option>
+              <option value="24h">24h</option>
+            </select>
             <span className={`pill ${killed ? 'killed' : ''}`} aria-live="polite">{killed ? 'Killed' : 'Idle'}</span>
             <span className="pill mono">{settings?.llm_backend || '-'}</span>
             <button className="btn compact" onClick={() => setChatOpen(!chatOpen)}>Chat</button>
@@ -198,6 +223,51 @@ export function App() {
           {sseState === 'reconnecting' && <div className="banner" role="status">Reconnecting to live event stream...</div>}
 
           <ErrorBoundary>
+            {page === 'overview' && (
+              <>
+                <div className="kpi-grid">
+                  <div className="card"><div className="kpi-label">Runs</div><div className="kpi-val">{metricsSummary?.total_runs ?? 0}</div><Sparkline ariaLabel="Runs sparkline" values={metricsRuns.slice(0, 8).map((r) => r.steps)} /></div>
+                  <div className="card"><div className="kpi-label">Proof rate</div><div className="kpi-val">{Math.round((metricsSummary?.proof_rate ?? 0) * 100)}%</div></div>
+                  <div className="card"><div className="kpi-label">Tokens</div><div className="kpi-val">{metricsSummary?.total_tokens ?? 0}</div></div>
+                  <div className="card"><div className="kpi-label">Policy blocks</div><div className="kpi-val">{metricsSummary?.policy_blocks ?? 0}</div></div>
+                  <div className="card"><div className="kpi-label">Injection hits</div><div className="kpi-val">{metricsSummary?.injection_hits ?? 0}</div></div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
+                  <ChartCard
+                    title="Outcomes"
+                    subtitle={`Mode: ${modeFilter}`}
+                    rows={Object.entries(metricsSummary?.outcomes || {}).map(([k, v]) => ({ outcome: k, count: Number(v) }))}
+                  >
+                    <DonutChart
+                      ariaLabel="Outcomes donut"
+                      data={Object.entries(metricsSummary?.outcomes || {}).map(([k, v]) => ({ label: k, value: Number(v) }))}
+                    />
+                  </ChartCard>
+                  <ChartCard
+                    title="Proof rate"
+                    subtitle="Verified red to green / total runs"
+                    rows={[{ proof_rate_pct: Math.round((metricsSummary?.proof_rate ?? 0) * 100) }]}
+                  >
+                    <GaugeChart ariaLabel="Proof rate gauge" value={metricsSummary?.proof_rate ?? 0} />
+                  </ChartCard>
+                  <ChartCard
+                    title="Tokens per run"
+                    subtitle="Recent runs"
+                    rows={metricsRuns.slice(0, 8).map((r) => ({ run: r.id, tokens: r.tokens }))}
+                  >
+                    <BarChart ariaLabel="Tokens per run" data={metricsRuns.slice(0, 8).map((r) => ({ label: r.id, value: r.tokens }))} />
+                  </ChartCard>
+                  <ChartCard
+                    title="Steps per run"
+                    subtitle="Recent runs"
+                    rows={metricsRuns.slice(0, 8).map((r) => ({ run: r.id, steps: r.steps }))}
+                  >
+                    <BarChart ariaLabel="Steps per run" data={metricsRuns.slice(0, 8).map((r) => ({ label: r.id, value: r.steps }))} />
+                  </ChartCard>
+                </div>
+              </>
+            )}
+
             {page === 'incidents' && (
               <>
                 <div className="kpi-grid">

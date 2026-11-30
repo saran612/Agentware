@@ -149,3 +149,21 @@ def test_audit_imports_without_fcntl(monkeypatch):
     monkeypatch.setitem(sys.modules, "fcntl", None)
     reloaded = importlib.reload(audit_mod)
     assert hasattr(reloaded, "AuditLogger")
+
+
+def test_app_and_all_dist_assets_return_200():
+    import re
+    from pathlib import Path
+    from fastapi.testclient import TestClient
+    from backend.server import app
+
+    client = TestClient(app)
+    r = client.get("/app")
+    assert r.status_code == 200
+    assert client.get("/app/").status_code == 200
+    html = Path("frontend/dist/index.html").read_text(encoding="utf-8")
+    assets = re.findall(r'(?:src|href)="([^"]+)"', html)
+    assert len(assets) >= 1
+    for url in assets:
+        ar = client.get(url)
+        assert ar.status_code == 200, f"{url} returned {ar.status_code}"

@@ -1,13 +1,17 @@
-"""LLMClient interface with MockLLM, Anthropic, and Ollama backends."""
+"""LLMClient interface with MockLLM, AnthropicLLM, and OllamaLLM backends."""
 
 from __future__ import annotations
 
 import json
+import os
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel
+import httpx
+from pydantic import BaseModel, Field, ValidationError
+
+from ci_medic.logger import redact_secrets
 
 
 class LLMResponse(BaseModel):
@@ -16,6 +20,16 @@ class LLMResponse(BaseModel):
     content: str
     tokens_used: int = 0
     cost_usd: float = 0.0
+
+
+class AgentPlan(BaseModel):
+    """Structured plan returned by the model each step."""
+
+    hypothesis: str
+    evidence: str = ""
+    next_tool: str
+    args: dict[str, Any] = Field(default_factory=dict)
+    confidence: float = Field(default=0.5, ge=0.0, le=1.0)
 
 
 class LLMClient(ABC):
@@ -60,20 +74,72 @@ class MockLLM(LLMClient):
 
 
 class AnthropicLLM(LLMClient):
-    """Anthropic API backend (wired in P3)."""
+    """Anthropic Messages API backend."""
 
-    def __init__(self, api_key: str) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str | None = None,
+        client: httpx.Client | None = None,
+    ) -> None:
         self.api_key = api_key
+        self.model = model or os.getenv("CI_MEDIC_ANTHROPIC_MODEL", "claude-sonnet-4-20250514")
+        self._client = client or httpx.Client(timeout=60.0)
 
     def complete(self, prompt: str, **kwargs: Any) -> LLMResponse:
-        raise NotImplementedError("AnthropicLLM HTTP call will be wired in P3")
+        resp = self._client.post(
+            "https://api.anthropic.com/v1/messages",
+            headers={
+                "x-api-key": self.api_key,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+            json={
+                "model": self.model,
+                "max_tokens": 1024,
+                "messages": [{"role": "user", "content": redact_secrets(prompt)}],
+            },
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        text = data["content"][0]["text"]
+        usage = data.get("usage", {})
+        tokens = int(usage.get("input_tokens", 0)) + int(usage.get("output_tokens", 0))
+        return LLMResponse(content=text, tokens_used=tokens, cost_usd=round(tokens * 0.000003, 6))
 
 
 class OllamaLLM(LLMClient):
-    """Local Ollama backend (wired in P3)."""
+    """Local Ollama /api/generate backend."""
 
-    def __init__(self, base_url: str = "http://localhost:11434") -> None:
-        self.base_url = base_url
+    def __init__(
+        self,
+        base_url: str = "http://localhost:11434",
+        model: str | None = None,
+        client: httpx.Client | None = None,
+    ) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.model = model or os.getenv("CI_MEDIC_OLLAMA_MODEL", "llama3.1")
+        self._client = client or httpx.Client(timeout=60.0)
 
     def complete(self, prompt: str, **kwargs: Any) -> LLMResponse:
-        raise NotImplementedError("OllamaLLM HTTP call will be wired in P3")
+        resp = self._client.post(
+            f"{self.base_url}/api/generate",
+            json={"model": self.model, "prompt": redact_secrets(prompt), "stream": False},
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        tokens = int(data.get("eval_count", 0)) + int(data.get("prompt_eval_count", 0))
+        return LLMResponse(content=data.get("response", ""), tokens_used=tokens, cost_usd=0.0)
+
+
+def parse_or_repair_plan(llm: LLMClient, raw_text: str) -> tuple[AgentPlan | None, int]:
+    """Parse AgentPlan JSON; repair once via LLM on failure, else return None."""
+    for attempt in range(2):
+        candidate = raw_text if attempt == 0 else llm.complete(
+            f"Fix this into valid JSON matching {{hypothesis, evidence, next_tool, args, confidence}}:\n{raw_text}"
+        ).content
+        try:
+            return AgentPlan.model_validate_json(candidate), attempt
+        except (ValidationError, ValueError):
+            continue
+    return None, 2

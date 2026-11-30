@@ -1,0 +1,63 @@
+"""Hash-chained append-only JSONL audit trail."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from ci_medic.logger import redact_secrets
+
+
+def _hash_record(prev_hash: str, payload: dict[str, Any]) -> str:
+    canonical = json.dumps(payload, sort_keys=True, default=str)
+    return hashlib.sha256(f"{prev_hash}:{canonical}".encode("utf-8")).hexdigest()
+
+
+class AuditLogger:
+    """Append-only hash-chained JSONL writer."""
+
+    def __init__(self, trace_path: Path) -> None:
+        self.trace_path = trace_path
+        self.trace_path.parent.mkdir(parents=True, exist_ok=True)
+        self.prev_hash = "GENESIS"
+
+    def append(self, record: dict[str, Any]) -> dict[str, Any]:
+        clean = json.loads(redact_secrets(json.dumps(record, default=str)))
+        clean.setdefault("ts", datetime.now(timezone.utc).isoformat())
+        clean["prev_hash"] = self.prev_hash
+        rec_hash = _hash_record(self.prev_hash, clean)
+        clean["hash"] = rec_hash
+        with self.trace_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(clean, default=str) + "\n")
+        self.prev_hash = rec_hash
+        return clean
+
+
+def verify_trace(trace_path: Path) -> tuple[bool, str]:
+    """Verify hash chain integrity of a JSONL trace."""
+    prev = "GENESIS"
+    lines = [ln for ln in trace_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if not lines:
+        return False, "empty_trace"
+    for idx, line in enumerate(lines, start=1):
+        rec = json.loads(line)
+        rec_hash = rec.pop("hash", None)
+        if rec.get("prev_hash") != prev:
+            return False, f"prev_hash mismatch at line {idx}"
+        expected = _hash_record(prev, rec)
+        if rec_hash != expected:
+            return False, f"hash mismatch at line {idx}"
+        prev = rec_hash
+    return True, f"verified {len(lines)} records"
+
+
+def replay_trace(trace_path: Path) -> list[dict[str, Any]]:
+    """Reconstruct a run from its JSONL trace."""
+    return [
+        json.loads(ln)
+        for ln in trace_path.read_text(encoding="utf-8").splitlines()
+        if ln.strip()
+    ]

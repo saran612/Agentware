@@ -1,0 +1,5 @@
+max_steps: 6
+max_repair_attempts: 3
+wall_clock_seconds: 600
+token_budget: 50000
+dry_run: true

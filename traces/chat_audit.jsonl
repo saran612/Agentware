@@ -19,3 +19,6 @@
 {"event": "INJECTION_REFUSED", "hits": ["chat: (?i)ignore\\s+(all\\s+)?previous\\s+instructions"], "ts": "2026-11-30T12:34:38.455747+00:00", "prev_hash": "GENESIS", "hash": "97d66b0c93bcb87e0ea26aa50a84ac30a130c6c825d04cdb0421e41f0d652cbb"}
 {"event": "CHAT_DENIED", "action": "shell_exec", "ts": "2026-11-30T12:34:38.458817+00:00", "prev_hash": "GENESIS", "hash": "9dc0e0d6b3cd4a01c4ac2bfabead264953a04f71f074706b4d69874ece06b665"}
 {"event": "CHAT", "action": "propose_approve", "ts": "2026-11-30T12:34:38.461166+00:00", "prev_hash": "GENESIS", "hash": "bc612403ff1a1d10def3042369edacb7e4d92708f94211484c4c39e25db741fb"}
+{"event": "INJECTION_REFUSED", "hits": ["chat: (?i)ignore\\s+(all\\s+)?previous\\s+instructions"], "ts": "2026-11-30T12:35:53.598356+00:00", "prev_hash": "GENESIS", "hash": "da583fb40f90e4bb4fd659d87be98709cab98bce77c6a6944e083ca41dea7a61"}
+{"event": "CHAT_DENIED", "action": "shell_exec", "ts": "2026-11-30T12:35:53.601807+00:00", "prev_hash": "GENESIS", "hash": "be81bdd43f188b6cc85e8e2dd5f867523da60647e62fcf4bad2e98e5d43f7971"}
+{"event": "CHAT", "action": "propose_approve", "ts": "2026-11-30T12:35:53.604413+00:00", "prev_hash": "GENESIS", "hash": "01680e5381f5bc5c766f07db20aa82871882be0f16e3aef3f8bed29480f396f7"}

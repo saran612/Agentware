@@ -5,3 +5,5 @@ __pycache__/
 KILL
 .env
 frontend/node_modules/
+.agent/state/
+logs/

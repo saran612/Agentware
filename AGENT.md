@@ -9,7 +9,10 @@ CI-Medic is an unattended incident-response agent for failed GitHub Actions `wor
 4. **VERIFY**: Check whether the tool result supports the hypothesis.
 5. **REPORT**: Open a draft PR (`ci-medic/*`) or escalate with an incident summary.
 
-## Hard Caps
+## Models & Backends
+- **Primary**: `GeminiLLM` (`gemini-2.5-flash` or `GEMINI_MODEL` via `GET /v1beta/models`, `x-goog-api-key` header, JSON schema output, `GEMINI_RPM` rate limiter).
+- **Offline**: `MockLLM` replays `fixtures/*/mock_responses.json` with no API key.
+- **Unverified**: `AnthropicLLM` and `OllamaLLM` are present in `src/ci_medic/llm.py` but unverified against live APIs.
 - Max 6 steps per incident
 - Max 3 repair attempts
 - Wall-clock 10 min

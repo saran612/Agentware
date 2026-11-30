@@ -28,7 +28,7 @@ def test_template_secret_check_fails_on_secret(tmp_path: Path):
 
 def test_load_settings_defaults():
     s = load_settings()
-    assert s.llm_backend == "mock"
+    assert s.llm_backend == "gemini"
     assert s.dry_run is True
     assert s.max_steps == 6
 
@@ -40,3 +40,15 @@ def test_replay_all_fixtures(tmp_path: Path):
         res = replay_fixture(f, traces_dir=tmp_path)
         assert res.passed, f"{f.name} failed: got {res.outcome}, expected {res.expected_outcome}"
         assert Path(res.trace_path).exists()
+
+
+def test_noop_agent_fails_every_fixable_fixture(tmp_path: Path):
+    import shutil
+    from ci_medic.score import FIXABLE, verify_real_outcome
+
+    for name in sorted(FIXABLE):
+        f = Path("fixtures") / name
+        res = replay_fixture(f, traces_dir=tmp_path)
+        repo_copy = tmp_path / name / "repo"
+        shutil.copytree(f / "repo", repo_copy)
+        assert not verify_real_outcome(f, res, patched_repo=repo_copy), f"no-op should FAIL {name}"

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import random
+import time
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
@@ -143,3 +145,97 @@ def parse_or_repair_plan(llm: LLMClient, raw_text: str) -> tuple[AgentPlan | Non
         except (ValidationError, ValueError):
             continue
     return None, 2
+
+
+class GeminiLLM(LLMClient):
+    """Google Gemini REST API backend using x-goog-api-key header."""
+
+    _BASE = "https://generativelanguage.googleapis.com"
+    _SCHEMA = {
+        "type": "OBJECT",
+        "properties": {
+            "hypothesis": {"type": "STRING"},
+            "evidence": {"type": "STRING"},
+            "next_tool": {"type": "STRING"},
+            "args": {"type": "OBJECT"},
+            "confidence": {"type": "NUMBER"},
+        },
+        "required": ["hypothesis", "next_tool", "args", "confidence"],
+    }
+
+    def __init__(
+        self,
+        api_key: str,
+        model: str | None = None,
+        rpm: int | None = None,
+        max_calls: int = 12,
+        client: httpx.Client | None = None,
+    ) -> None:
+        self.api_key = api_key
+        self._client = client or httpx.Client(timeout=60.0)
+        self.rpm = rpm or int(os.getenv("GEMINI_RPM", "15"))
+        self._min_interval = 60.0 / max(1, self.rpm)
+        self._last_call = 0.0
+        self._calls = 0
+        self.max_calls = max_calls
+        env_model = model or os.getenv("GEMINI_MODEL", "")
+        self.model = env_model or self._select_flash_model()
+
+    def _headers(self) -> dict[str, str]:
+        return {"x-goog-api-key": self.api_key, "content-type": "application/json"}
+
+    def _select_flash_model(self) -> str:
+        resp = self._client.get(f"{self._BASE}/v1beta/models", headers=self._headers())
+        resp.raise_for_status()
+        for m in resp.json().get("models", []):
+            name = str(m.get("name", ""))
+            methods = m.get("supportedGenerationMethods", [])
+            if "flash" in name.lower() and "generateContent" in methods:
+                return name.removeprefix("models/")
+        return "gemini-2.5-flash"
+
+    def _rate_limit(self) -> None:
+        elapsed = time.monotonic() - self._last_call
+        if elapsed < self._min_interval:
+            time.sleep(self._min_interval - elapsed)
+        self._last_call = time.monotonic()
+
+    def complete(self, prompt: str, **kwargs: Any) -> LLMResponse:
+        if self._calls >= self.max_calls:
+            raise RuntimeError("Per-incident Gemini call budget exceeded")
+        self._calls += 1
+        delay = 0.5
+        for attempt in range(4):
+            self._rate_limit()
+            try:
+                resp = self._client.post(
+                    f"{self._BASE}/v1beta/models/{self.model}:generateContent",
+                    headers=self._headers(),
+                    json={
+                        "contents": [{"parts": [{"text": redact_secrets(prompt)}]}],
+                        "generationConfig": {
+                            "responseMimeType": "application/json",
+                            "responseSchema": self._SCHEMA,
+                        },
+                    },
+                )
+                if resp.status_code == 429 or resp.status_code >= 500:
+                    if attempt == 3:
+                        resp.raise_for_status()
+                    ra = resp.headers.get("Retry-After")
+                    wait = float(ra) if ra and ra.isdigit() else delay + random.uniform(0, 0.25)
+                    time.sleep(wait)
+                    delay *= 2
+                    continue
+                resp.raise_for_status()
+                data = resp.json()
+                text = data["candidates"][0]["content"]["parts"][0]["text"]
+                usage = data.get("usageMetadata", {})
+                tokens = int(usage.get("totalTokenCount", 0))
+                return LLMResponse(content=redact_secrets(text), tokens_used=tokens, cost_usd=0.0)
+            except httpx.TimeoutException:
+                if attempt == 3:
+                    raise
+                time.sleep(delay)
+                delay *= 2
+        raise RuntimeError("GeminiLLM failed after retries")

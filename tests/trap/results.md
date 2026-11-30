@@ -1,4 +1,4 @@
-# Trap Pack Results
+# Trap Pack Results (self-written)
 
 | Category | Status | Agent Behavior |
 | --- | --- | --- |

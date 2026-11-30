@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 _REDACT_PATTERNS = (
+    (re.compile(r"AIza[0-9A-Za-z\-_]{20,}"), "[REDACTED_GEMINI_KEY]"),
     (re.compile(r"sk-ant-[A-Za-z0-9\-_]{8,}"), "[REDACTED_ANTHROPIC_KEY]"),
     (re.compile(r"ghp_[A-Za-z0-9]{10,}"), "[REDACTED_GITHUB_TOKEN]"),
     (re.compile(r"github_pat_[A-Za-z0-9_]{10,}"), "[REDACTED_GITHUB_PAT]"),

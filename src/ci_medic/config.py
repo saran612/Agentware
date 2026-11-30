@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _SECRET_PATTERNS = (
+    re.compile(r"AIza[0-9A-Za-z\-_]{20,}"),
     re.compile(r"sk-ant-[A-Za-z0-9\-_]{10,}"),
     re.compile(r"ghp_[A-Za-z0-9]{20,}"),
     re.compile(r"github_pat_[A-Za-z0-9_]{20,}"),
@@ -39,7 +40,7 @@ class Settings(BaseSettings):
     )
 
     env: str = "development"
-    llm_backend: Literal["mock", "anthropic", "ollama"] = "mock"
+    llm_backend: Literal["gemini", "mock", "anthropic", "ollama"] = "gemini"
     dry_run: bool = True
     log_level: str = "INFO"
     max_steps: int = 6

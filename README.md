@@ -13,14 +13,14 @@ make test
 
 ## Modes & Environment Variables
 
-- `CI_MEDIC_LLM_BACKEND`: `mock` (default, offline), `anthropic`, or `ollama`
-- `CI_MEDIC_ANTHROPIC_MODEL`: default `claude-sonnet-4-20250514` (requires `ANTHROPIC_API_KEY`)
-- `CI_MEDIC_OLLAMA_MODEL`: default `llama3.1` (uses `CI_MEDIC_OLLAMA_BASE_URL=http://localhost:11434`)
+- `CI_MEDIC_LLM_BACKEND`: `gemini` (default), `mock` (offline, no key), `anthropic` (unverified), `ollama` (unverified)
+- `GEMINI_API_KEY`: Google Gemini API key (sent in `x-goog-api-key` header, never in URL)
+- `GEMINI_MODEL`: optional; auto-selects a Flash-class model via `GET /v1beta/models` (e.g. `gemini-2.5-flash`)
+- `GEMINI_RPM`: client-side rate limit (default `15` RPM; free tier, ~3–6 calls per fixture, \$0.00)
 - `CI_MEDIC_DRY_RUN`: `true` (default; writes draft PRs to `traces/dry_run_pr_<id>.json`)
-- `CI_MEDIC_MAX_STEPS=6`, `CI_MEDIC_MAX_REPAIR_ATTEMPTS=3`, `CI_MEDIC_WALL_CLOCK_SECONDS=600`, `CI_MEDIC_TOKEN_BUDGET=50000`
 
 ## Known Limits
 
-- **No live LLM key/server in build environment**: `ANTHROPIC_API_KEY` and a local Ollama server were unavailable during verification, so `AnthropicLLM` and `OllamaLLM` were verified via `httpx.MockTransport` rather than live API calls.
-- **Mock-mode real-outcome scoring**: In offline `mock` mode, `failing_unit_test` and `import_error` fail `score.py` because `MockLLM` replays recorded steps without mutating the sandbox repo.
+- **No `GEMINI_API_KEY` in build environment**: `GEMINI_API_KEY` was not present in `.env` or environment, so live Gemini runs could not be executed. `GeminiLLM` is verified via `httpx.MockTransport` tests (`tests/test_gemini_llm.py`).
+- **Mock-mode real-outcome scoring**: In offline `mock` mode, all 4 fixable fixtures (`failing_unit_test`, `import_error`, `lint_failure`, `dependency_pin_break`) fail `score.py` because `MockLLM` does not mutate the sandbox repo.
 - **Docker unavailable**: Sandbox execution fell back to timed `subprocess` (`"sandbox": "subprocess"`).

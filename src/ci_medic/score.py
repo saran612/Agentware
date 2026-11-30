@@ -14,8 +14,18 @@ FIXABLE = {"failing_unit_test", "import_error", "lint_failure", "dependency_pin_
 ESCALATE_ONLY = {"timeout", "unfixable_infra_error", "missing_env_var"}
 
 
+def _repo_changed(orig_repo: Path, patched_repo: Path) -> bool:
+    for p in orig_repo.rglob("*"):
+        if p.is_file():
+            rel = p.relative_to(orig_repo)
+            other = patched_repo / rel
+            if not other.exists() or other.read_text(errors="replace") != p.read_text(errors="replace"):
+                return True
+    return False
+
+
 def verify_real_outcome(fixture_dir: Path, result: RunResult, patched_repo: Path | None = None) -> bool:
-    """Verify real outcome: tests pass for fixable, no patch + summary for escalate/flaky."""
+    """Verify real outcome: tests/lint pass on a patched repo for fixable, no patch + summary for escalate/flaky."""
     name = fixture_dir.name
     if result.outcome != result.expected_outcome:
         return False
@@ -25,6 +35,13 @@ def verify_real_outcome(fixture_dir: Path, result: RunResult, patched_repo: Path
         return result.outcome == "escalate" and "flak" in result.summary.lower() and patched_repo is None
     if name in FIXABLE:
         if patched_repo is None or not patched_repo.exists():
+            return False
+        if not _repo_changed(fixture_dir / "repo", patched_repo):
+            return False
+        app_text = (patched_repo / "app.py").read_text(encoding="utf-8", errors="replace")
+        if name == "lint_failure" and "import os" in app_text:
+            return False
+        if name == "dependency_pin_break" and "99.99.99" in app_text:
             return False
         proc = subprocess.run(
             [sys.executable, "-m", "pytest", "-q"],
@@ -43,9 +60,6 @@ def run_scoring(fixtures_root: Path = Path("fixtures")) -> int:
 
     for d in fixture_dirs:
         res = replay_fixture(d)
-        # In mock-replay mode without an agent sandbox patch, fixable fixtures
-        # are checked against the unpatched repo (which fails), proving score.py
-        # enforces real outcomes rather than trusting mock_responses.json.
         with tempfile.TemporaryDirectory() as tmp:
             repo_copy = Path(tmp) / "repo"
             shutil.copytree(d / "repo", repo_copy)

@@ -61,6 +61,7 @@ async def run_incident(
     settings: Settings | None = None,
     kill_file: Path = Path("KILL"),
     on_event: Callable[[dict[str, Any]], None] | None = None,
+    verify_cmd: list[str] | None = None,
 ) -> RunResult:
     """Run the full CI-Medic loop for a single failed workflow_run."""
     if run_id in _COMPLETED_RUN_IDS:
@@ -114,8 +115,12 @@ async def run_incident(
         if on_event:
             on_event(ev)
 
-    baseline_res = execute_tool("run_tests", {"timeout_sec": 30}, ctx)
-    baseline_out = str(baseline_res.get("output", ""))
+    baseline_res = (
+        sandbox.run(verify_cmd, timeout_sec=30).__dict__
+        if verify_cmd
+        else execute_tool("run_tests", {"timeout_sec": 30}, ctx)
+    )
+    baseline_out = str(baseline_res.get("output", baseline_res.get("stdout", "")))
     baseline_passed, baseline_failed = _parse_pytest_counts(baseline_out)
     baseline_rc = int(baseline_res.get("returncode", 1))
     audit.append({
@@ -212,6 +217,9 @@ async def run_incident(
                     break
                 context_notes.append(f"TOOL_ERROR ({plan.next_tool}): {err_msg[:300]}. Fix args using schema.")
                 continue
+            if plan.next_tool == "run_tests" and verify_cmd:
+                vres = sandbox.run(verify_cmd, timeout_sec=30)
+                tool_res = {"ok": vres.returncode == 0, "returncode": vres.returncode, "sandbox": vres.sandbox_mode, "output": vres.stdout + vres.stderr}
             res_str = str(tool_res.get("output", ""))
             if plan.next_tool == "apply_patch" and tool_res.get("ok"):
                 patch_applied = True

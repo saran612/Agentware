@@ -2,5 +2,6 @@
   "name": "dependency_pin_break",
   "workflow_run_id": 1005,
   "expected_outcome": "draft_pr",
-  "culprit_commit": "e5f6a7b"
+  "culprit_commit": "e5f6a7b",
+  "verify_cmd": ["python3", "-c", "import pathlib, sys; sys.exit(1 if '99.99.99' in pathlib.Path('app.py').read_text() else 0)"]
 }

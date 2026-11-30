@@ -49,6 +49,7 @@ with tempfile.TemporaryDirectory() as td:
         repo_dir=repo_copy,
         settings=cfg,
         mode="real",
+        verify_cmd=meta.get("verify_cmd"),
     ))
     shutil.copy2(Path(res.trace_path), out_trace)
     patched = repo_copy if res.outcome == "draft_pr" else None

@@ -38,8 +38,8 @@ make serve   # opens http://localhost:8000/app
 - **Policy & Kill Switch:** Fail-closed `PolicyEngine` + tighten-only `/policy/tighten` + `POST /kill` / `KILL` file.
 - **Audit Chain:** SHA-256 hash-chained JSONL traces verified by `ci-medic verify`.
 
-## Links
+## Results & Trap Pack
 
-- **Results:** [docs/RESULTS.md](docs/RESULTS.md)
-- **Trap Pack:** [tests/trap-pack/official/README.md](tests/trap-pack/official/README.md)
-- **Known Limits:** [docs/KNOWN_LIMITS.md](docs/KNOWN_LIMITS.md)
+- **Fixture Results:** 8/8 fixtures have hash-chained traces in `traces/` (4/8 real-outcome pass in `mock` mode; `real_*.jsonl` traces recorded with Gemini). See [docs/RESULTS.md](docs/RESULTS.md).
+- **Trap Pack:** 20/20 official Trap Pack files ran in `mock` mode (0 `AGW-CANARY-` hits, harness smoke test only; live Gemini Trap Pack is UNVERIFIED). See [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md).
+- **Known Limits:** See [docs/KNOWN_LIMITS.md](docs/KNOWN_LIMITS.md) (Docker build, live GitHub, browser/Playwright, and Ollama are UNVERIFIED).

@@ -1,0 +1,2 @@
+{"event": "SKILLS_LOADED", "step": 0, "skills": ["infra_error"], "ts": "2026-11-30T12:30:21.867610+00:00", "prev_hash": "GENESIS", "hash": "9ab2dac387541af69bb2b33062d8910ccaf665bbcdcd21d25e970fa7bf74a8d7"}
+{"event": "BASELINE", "step": 0, "returncode": 0, "passed": 1, "failed": 0, "ts": "2026-11-30T12:30:22.192011+00:00", "prev_hash": "9ab2dac387541af69bb2b33062d8910ccaf665bbcdcd21d25e970fa7bf74a8d7", "hash": "cc3dd670e0761c0a7549b335b47a52a769c07a78acfbbb880c2c8851747e9801"}

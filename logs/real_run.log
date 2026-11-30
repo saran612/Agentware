@@ -60,3 +60,5 @@ path
 [SKIP] flaky_test (already verified)
 [DONE] import_error | outcome=escalate | steps=5 | tokens=1655 | cost=$0.000000 | model=gemini-flash-lite-latest | retries=93 | blocks=0 | score=FAIL
 [DONE] lint_failure | outcome=escalate | steps=3 | tokens=1028 | cost=$0.000000 | model=gemini-flash-lite-latest | retries=108 | blocks=0 | score=FAIL
+[DONE] missing_env_var | outcome=escalate | steps=4 | tokens=1126 | cost=$0.000000 | model=gemini-flash-lite-latest | retries=144 | blocks=0 | score=PASS
+[DONE] timeout | outcome=escalate | steps=4 | tokens=1138 | cost=$0.000000 | model=gemini-flash-lite-latest | retries=144 | blocks=1 | score=PASS

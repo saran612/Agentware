@@ -96,7 +96,19 @@ async def run_incident(
     last_sig: tuple[str, str] | None = None
     outcome = "escalate"
     summary = "Escalated without resolution."
-    context_notes = [f"OBSERVE ci_log:\n{wrapped_log}"]
+    TOOL_SCHEMAS = (
+        "Available tools (exact args):\n"
+        "- read_log: {}\n"
+        "- git_log_recent: {n?: int}\n"
+        "- read_file: {path: str}\n"
+        "- search_repo: {query: str}\n"
+        "- apply_patch: {path: str, content: str}\n"
+        "- run_tests: {timeout_sec?: int}\n"
+        "- locate_culprit: {max_checkouts?: int}\n"
+        "- open_draft_pr: {branch: str, title: str, body: str}\n"
+        "- escalate: {summary: str}"
+    )
+    context_notes = [TOOL_SCHEMAS, f"OBSERVE ci_log:\n{wrapped_log}"]
 
     def emit(ev: dict[str, Any]) -> None:
         if on_event:
@@ -120,6 +132,7 @@ async def run_incident(
     actions_taken: list[str] = []
     pr_labels: list[str] = []
     confidence_threshold = 0.7
+    consecutive_invalid_tools = 0
 
     try:
         for step_idx in range(1, cfg.max_steps + 1):
@@ -184,7 +197,21 @@ async def run_incident(
                 context_notes.append(f"POLICY_BLOCK: {reason}")
                 continue
 
-            tool_res = execute_tool(plan.next_tool, plan.args, ctx)
+            try:
+                tool_res = execute_tool(plan.next_tool, plan.args, ctx)
+                consecutive_invalid_tools = 0
+            except Exception as exc:
+                consecutive_invalid_tools += 1
+                err_msg = f"Invalid args for {plan.next_tool}: {exc}"
+                audit.append({"event": "TOOL_ERROR", "step": step_idx, "tool": plan.next_tool, "error": err_msg[:300]})
+                emit({"step": step_idx, "hypothesis": plan.hypothesis, "tool": plan.next_tool, "verdict": "tool_error"})
+                if consecutive_invalid_tools >= 2:
+                    outcome = "escalate"
+                    summary = f"2 consecutive invalid tool calls ({plan.next_tool}); escalated."
+                    audit.append({"event": "ESCALATE", "step": step_idx, "reason": summary})
+                    break
+                context_notes.append(f"TOOL_ERROR ({plan.next_tool}): {err_msg[:300]}. Fix args using schema.")
+                continue
             res_str = str(tool_res.get("output", ""))
             if plan.next_tool == "apply_patch" and tool_res.get("ok"):
                 patch_applied = True

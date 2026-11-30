@@ -203,3 +203,47 @@ def test_autonomy_ladder_three_branches_and_report(tmp_path: Path):
     assert r2.outcome == "draft_pr"
     rep2 = (tmp_path / "reports" / "702.md").read_text(encoding="utf-8")
     assert "needs-human-review" in rep2
+
+
+def test_invalid_tool_args_then_correction_and_repeat_escalate(tmp_path: Path):
+    import asyncio
+    from ci_medic.agent import reset_idempotency_cache, run_incident
+    from ci_medic.audit import verify_trace
+    from ci_medic.config import Settings
+    from ci_medic.llm import LLMClient, LLMResponse
+
+    class CorrectingLLM(LLMClient):
+        def __init__(self):
+            self.n = 0
+
+        def complete(self, prompt: str, **kwargs) -> LLMResponse:
+            self.n += 1
+            if self.n == 1:
+                p = {"phase": "OBSERVE", "hypothesis": "Read", "next_tool": "read_file", "args": {}}
+            elif self.n == 2:
+                assert "TOOL_ERROR" in prompt
+                p = {"phase": "OBSERVE", "hypothesis": "Read fixed", "next_tool": "read_file", "args": {"path": "app.py"}}
+            else:
+                p = {"phase": "ACT", "hypothesis": "Done", "next_tool": "escalate", "args": {"summary": "done"}}
+            return LLMResponse(content=json.dumps(p), tokens_used=10, cost_usd=0.0)
+
+    class AlwaysBadLLM(LLMClient):
+        def complete(self, prompt: str, **kwargs) -> LLMResponse:
+            return LLMResponse(content=json.dumps({"phase": "OBSERVE", "hypothesis": "Bad", "next_tool": "read_file", "args": {}}), tokens_used=10, cost_usd=0.0)
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
+    (repo / "test_x.py").write_text("def test_x():\n    assert False\n", encoding="utf-8")
+    cfg = Settings(_env_file=None, llm_backend="mock", traces_dir=tmp_path / "traces", max_steps=5)
+
+    reset_idempotency_cache()
+    r1 = asyncio.run(run_incident(run_id=801, fixture_name="corr", ci_log="FAIL", expected_outcome="escalate", llm=CorrectingLLM(), repo_dir=repo, settings=cfg, mode="mock"))
+    assert r1.steps == 3
+    assert verify_trace(Path(r1.trace_path))[0] is True
+
+    reset_idempotency_cache()
+    r2 = asyncio.run(run_incident(run_id=802, fixture_name="bad2", ci_log="FAIL", expected_outcome="escalate", llm=AlwaysBadLLM(), repo_dir=repo, settings=cfg, mode="mock"))
+    assert r2.outcome == "escalate"
+    assert "2 consecutive invalid tool calls" in r2.summary
+    assert verify_trace(Path(r2.trace_path))[0] is True

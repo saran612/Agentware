@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
+set -a
+[ -f .env ] && . ./.env
+set +a
+
 mkdir -p logs traces
 LOG="logs/real_run.log"
-echo "=== Real run started at $(date -u +%Y-%m-%dT%H:%M:%SZ) ===" | tee -a "$LOG"
+echo "=== Real run started at $(date -u +%Y-%m-%dT%H:%M:%SZ) (GEMINI_API_KEY len=${#GEMINI_API_KEY:-0}) ===" | tee -a "$LOG"
 
 run_one() {
   local fdir="$1"

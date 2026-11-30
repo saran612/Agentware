@@ -1,0 +1,2 @@
+{"event": "BASELINE", "step": 0, "returncode": 1, "passed": 0, "failed": 1, "ts": "2026-11-30T11:19:04.014422+00:00", "prev_hash": "GENESIS", "hash": "f44faad30a9f37b1644c3b660280cd10548108c1abb1e91b33bdcb8b9dc4daa6"}
+{"event": "POLICY_BLOCK", "step": 1, "tool": "ls_r", "policy_verdict": {"allowed": false, "reason": "unknown_tool", "tool": "ls_r", "tier": null}, "ts": "2026-11-30T11:19:39.809174+00:00", "prev_hash": "f44faad30a9f37b1644c3b660280cd10548108c1abb1e91b33bdcb8b9dc4daa6", "hash": "f581e1ca90143cc3bfaa020b4a8f670748e352f91ca4e0655cddf2129c840ada"}

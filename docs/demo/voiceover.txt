@@ -1,4 +1,7 @@
-CI-Medic Overview: proof-gated autonomy for failed CI runs.
-Incidents view: Timeline, Diff, safe Markdown Report, and hash-chained Audit.
-Guardrails: tighten-only policy rejects loosening.
-One-click Kill switch halts execution immediately.
+0:00 CI-Medic Overview: proof-gated autonomy for failed CI runs.
+0:15 Top bar: global All/Real/Mock filter, time range, dry-run status, and Kill switch.
+0:30 Incidents: Timeline, red-to-green Diff, safe Markdown Report, and hash-chained Audit.
+1:40 Guardrails: tighten-only policy rejects loosening (422) and logs every change.
+2:10 One-click Kill switch halts execution immediately and displays the Killed banner.
+2:35 Logs and AI harness: searchable audit trail and Trap Pack results.
+2:55 Customize & Known limits: dry-run enforced in code; API keys never exposed.

@@ -1,15 +1,27 @@
 1
-00:00:00,000 --> 00:00:05,000
+00:00:00,000 --> 00:00:15,000
 CI-Medic Overview: proof-gated autonomy for failed CI runs (MOCK replay).
 
 2
-00:00:05,000 --> 00:00:12,000
-Incidents view: Timeline, Diff, safe Markdown Report, and hash-chained Audit.
+00:00:15,000 --> 00:00:30,000
+Top bar: global All/Real/Mock filter, time range, dry-run status, and Kill switch.
 
 3
-00:00:12,000 --> 00:00:18,000
-Guardrails: tighten-only policy rejects loosening (422) and logs every change.
+00:00:30,000 --> 00:01:40,000
+Incidents: Timeline, red-to-green Diff, safe Markdown Report, and hash-chained Audit.
 
 4
-00:00:18,000 --> 00:00:25,000
-Logs, AI harness, and one-click Kill switch halting execution immediately.
+00:01:40,000 --> 00:02:10,000
+Guardrails: tighten-only policy rejects loosening (422) and logs every change.
+
+5
+00:02:10,000 --> 00:02:35,000
+One-click Kill switch halts execution immediately and displays the Killed banner.
+
+6
+00:02:35,000 --> 00:02:55,000
+Logs and AI harness: searchable audit trail and Trap Pack results.
+
+7
+00:02:55,000 --> 00:03:00,000
+Customize & Known limits: dry-run enforced in code; API keys never exposed.

@@ -54,7 +54,7 @@ def verify_real_outcome(fixture_dir: Path, result: RunResult, patched_repo: Path
     return False
 
 
-def run_scoring(fixtures_root: Path = Path("fixtures")) -> int:
+def run_scoring(fixtures_root: Path = Path("tests/fixtures")) -> int:
     fixture_dirs = sorted(p for p in fixtures_root.iterdir() if p.is_dir())
     results: list[tuple[RunResult, bool]] = []
 

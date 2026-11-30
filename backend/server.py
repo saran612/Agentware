@@ -67,7 +67,7 @@ async def sse_events() -> StreamingResponse:
 
 @app.get("/status")
 def get_status() -> dict[str, Any]:
-    reports = list(Path("reports").glob("*.md")) if Path("reports").exists() else []
+    reports = list(Path("traces/reports").glob("*.md")) if Path("traces/reports").exists() else []
     return {
         "status": "killed" if Path("KILL").exists() else "idle",
         "killed": Path("KILL").exists(),
@@ -78,7 +78,7 @@ def get_status() -> dict[str, Any]:
 
 @app.get("/incidents")
 def list_incidents() -> dict[str, Any]:
-    reports_dir = Path("reports")
+    reports_dir = Path("traces/reports")
     items = []
     if reports_dir.exists():
         for p in sorted(reports_dir.glob("*.md"), reverse=True):
@@ -115,7 +115,7 @@ def verify_incident_audit(run_id: str) -> dict[str, Any]:
 
 @app.get("/reports/{run_id}")
 def get_report(run_id: str) -> dict[str, str]:
-    p = Path("reports") / f"{run_id}.md"
+    p = Path("traces/reports") / f"{run_id}.md"
     if not p.exists():
         raise HTTPException(status_code=404, detail="Report not found")
     return {"run_id": run_id, "content": p.read_text(encoding="utf-8")}
@@ -169,7 +169,7 @@ es.onmessage = (e) => {
 </body></html>"""
 
 
-_DIST_DIR = Path("dashboard/dist")
+_DIST_DIR = Path("frontend/dist")
 
 
 @app.get("/")

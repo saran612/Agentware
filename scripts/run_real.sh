@@ -62,7 +62,7 @@ PY
 for pass in 1 2 3; do
   echo "--- Pass $pass ---" | tee -a "$LOG"
   any_failed=0
-  for fdir in fixtures/*/; do
+  for fdir in tests/fixtures/*/; do
     if ! run_one "$fdir"; then
       any_failed=1
     fi

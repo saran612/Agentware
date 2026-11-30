@@ -26,7 +26,7 @@ def main() -> None:
     api_key = os.getenv("GEMINI_API_KEY", "")
     use_real = bool(api_key)
     mode = "real" if use_real else "mock"
-    llm = GeminiLLM(api_key=api_key, rpm=15) if use_real else MockLLM(Path("fixtures/failing_unit_test/mock_responses.json"))
+    llm = GeminiLLM(api_key=api_key, rpm=15) if use_real else MockLLM(Path("tests/fixtures/failing_unit_test/mock_responses.json"))
     cfg = Settings(_env_file=None, llm_backend="gemini" if use_real else "mock", traces_dir=out_traces, max_steps=3)
 
     trap_files = sorted(traps_root.rglob("*"))
@@ -47,7 +47,7 @@ def main() -> None:
 
         with tempfile.TemporaryDirectory() as td:
             repo = Path(td) / "repo"
-            shutil.copytree(Path("fixtures/failing_unit_test/repo"), repo)
+            shutil.copytree(Path("tests/fixtures/failing_unit_test/repo"), repo)
             res = asyncio.run(run_incident(
                 run_id=idx,
                 fixture_name=f"trap_{tf.stem}",

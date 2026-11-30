@@ -4,4 +4,4 @@ __pycache__/
 .pytest_cache/
 KILL
 .env
-dashboard/node_modules/
+frontend/node_modules/

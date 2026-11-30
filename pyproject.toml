@@ -30,5 +30,6 @@ packages = ["agent", "backend"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+norecursedirs = ["tests/fixtures", "tests/trap-pack"]
 pythonpath = ["."]
 asyncio_mode = "auto"

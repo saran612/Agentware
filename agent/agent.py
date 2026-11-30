@@ -292,7 +292,7 @@ async def run_incident(
 
             context_notes.append(f"VERIFY {plan.next_tool} -> {res_str[:400]}")
 
-        reports_dir = cfg.traces_dir.parent / "reports"
+        reports_dir = cfg.traces_dir.parent / "traces/reports"
         reports_dir.mkdir(parents=True, exist_ok=True)
         report_md = (
             f"# Incident Report: Run {run_id} ({fixture_name})\n\n"

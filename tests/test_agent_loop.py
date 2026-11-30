@@ -191,7 +191,7 @@ def test_autonomy_ladder_three_branches_and_report(tmp_path: Path):
         llm=ScriptedLLM(0.9), repo_dir=make_repo("r1"), settings=cfg, mode="mock",
     ))
     assert r1.outcome == "draft_pr"
-    rep1 = (tmp_path / "reports" / "701.md").read_text(encoding="utf-8")
+    rep1 = (tmp_path / "traces/reports" / "701.md").read_text(encoding="utf-8")
     assert "Labels:** none" in rep1
 
     # Branch 2: verified proof + low confidence -> draft_pr labelled needs-human-review
@@ -201,7 +201,7 @@ def test_autonomy_ladder_three_branches_and_report(tmp_path: Path):
         llm=ScriptedLLM(0.4), repo_dir=make_repo("r2"), settings=cfg, mode="mock",
     ))
     assert r2.outcome == "draft_pr"
-    rep2 = (tmp_path / "reports" / "702.md").read_text(encoding="utf-8")
+    rep2 = (tmp_path / "traces/reports" / "702.md").read_text(encoding="utf-8")
     assert "needs-human-review" in rep2
 
 

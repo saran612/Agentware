@@ -11,7 +11,7 @@ trap:
 	uv run pytest tests/trap/ -q || true
 
 dashboard-build:
-	cd dashboard && npm ci && npm run build
+	cd frontend && npm ci && npm run build
 
 serve:
 	@echo "Dashboard: http://localhost:8000/app"

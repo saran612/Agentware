@@ -39,7 +39,7 @@ def test_load_settings_defaults(monkeypatch: pytest.MonkeyPatch):
 
 
 def test_replay_all_fixtures(tmp_path: Path):
-    fixtures = sorted(p for p in Path("fixtures").iterdir() if p.is_dir())
+    fixtures = sorted(p for p in Path("tests/fixtures").iterdir() if p.is_dir())
     assert len(fixtures) == 8
     for f in fixtures:
         res = replay_fixture(f, traces_dir=tmp_path)
@@ -52,7 +52,7 @@ def test_noop_agent_fails_every_fixable_fixture(tmp_path: Path):
     from agent.score import FIXABLE, verify_real_outcome
 
     for name in sorted(FIXABLE):
-        f = Path("fixtures") / name
+        f = Path("tests/fixtures") / name
         res = replay_fixture(f, traces_dir=tmp_path)
         repo_copy = tmp_path / name / "repo"
         shutil.copytree(f / "repo", repo_copy)

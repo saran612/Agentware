@@ -208,7 +208,7 @@ def query_logs(
 # 4. AI Harness
 @router.get("/harness/fixtures")
 def harness_fixtures() -> dict[str, Any]:
-    fixtures = [p.name for p in sorted(Path("fixtures").iterdir()) if p.is_dir()] if Path("fixtures").exists() else []
+    fixtures = [p.name for p in sorted(Path("tests/fixtures").iterdir()) if p.is_dir()] if Path("tests/fixtures").exists() else []
     official = Path("tests/trap/official").exists()
     return {
         "fixtures": fixtures,
@@ -226,7 +226,7 @@ def run_harness(req: HarnessRunReq) -> dict[str, Any]:
     from agent.replay import replay_fixture
 
     hid = str(uuid.uuid4())[:8]
-    targets = [Path("fixtures") / req.fixture] if req.fixture else [p for p in sorted(Path("fixtures").iterdir()) if p.is_dir()]
+    targets = [Path("tests/fixtures") / req.fixture] if req.fixture else [p for p in sorted(Path("tests/fixtures").iterdir()) if p.is_dir()]
     results = []
     for f in targets:
         if f.is_dir():

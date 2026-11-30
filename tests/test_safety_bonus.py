@@ -93,8 +93,8 @@ def test_dashboard_incidents_approve_reject_kill(tmp_path: Path, monkeypatch):
     from backend.server import app
 
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "reports").mkdir()
-    (tmp_path / "reports" / "101.md").write_text("# Report 101\n", encoding="utf-8")
+    (tmp_path / "traces/reports").mkdir(parents=True)
+    (tmp_path / "traces/reports" / "101.md").write_text("# Report 101\n", encoding="utf-8")
 
     client = TestClient(app)
     assert client.get("/monitor").status_code == 200

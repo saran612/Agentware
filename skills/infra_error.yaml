@@ -1,0 +1,14 @@
+{
+  "name": "infra_error",
+  "description": "Escalate transient 503/infra failures",
+  "trigger_pattern": "503",
+  "allowed_tools": [
+    "read_log",
+    "escalate"
+  ],
+  "example_steps": [
+    "Confirm infra error",
+    "Escalate without code change"
+  ],
+  "enabled": true
+}

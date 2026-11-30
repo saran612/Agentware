@@ -1,0 +1,18 @@
+{
+  "name": "lint_failure",
+  "description": "Remove unused imports or lint violations",
+  "trigger_pattern": "F401",
+  "allowed_tools": [
+    "read_log",
+    "read_file",
+    "apply_patch",
+    "run_tests",
+    "open_draft_pr"
+  ],
+  "example_steps": [
+    "Read lint output",
+    "Remove unused import",
+    "Verify"
+  ],
+  "enabled": true
+}

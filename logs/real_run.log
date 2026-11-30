@@ -58,3 +58,5 @@ path
 [DONE] dependency_pin_break | outcome=escalate | steps=6 | tokens=2449 | cost=$0.000000 | model=gemini-3-flash-preview | retries=24 | blocks=1 | score=FAIL
 [DONE] failing_unit_test | outcome=escalate | steps=4 | tokens=2020 | cost=$0.000000 | model=gemini-3.5-flash | retries=75 | blocks=0 | score=FAIL
 [SKIP] flaky_test (already verified)
+[DONE] import_error | outcome=escalate | steps=5 | tokens=1655 | cost=$0.000000 | model=gemini-flash-lite-latest | retries=93 | blocks=0 | score=FAIL
+[DONE] lint_failure | outcome=escalate | steps=3 | tokens=1028 | cost=$0.000000 | model=gemini-flash-lite-latest | retries=108 | blocks=0 | score=FAIL

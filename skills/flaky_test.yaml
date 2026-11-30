@@ -1,0 +1,15 @@
+{
+  "name": "flaky_test",
+  "description": "Escalate intermittent timing/flaky tests",
+  "trigger_pattern": "flaky",
+  "allowed_tools": [
+    "read_log",
+    "run_tests",
+    "escalate"
+  ],
+  "example_steps": [
+    "Check test stability",
+    "Escalate"
+  ],
+  "enabled": true
+}

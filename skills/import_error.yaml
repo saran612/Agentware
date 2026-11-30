@@ -1,0 +1,20 @@
+{
+  "name": "import_error",
+  "description": "Fix broken import or renamed symbol",
+  "trigger_pattern": "ImportError",
+  "allowed_tools": [
+    "read_log",
+    "search_repo",
+    "read_file",
+    "apply_patch",
+    "run_tests",
+    "open_draft_pr"
+  ],
+  "example_steps": [
+    "Read traceback",
+    "Search symbol",
+    "Fix import",
+    "Verify"
+  ],
+  "enabled": true
+}

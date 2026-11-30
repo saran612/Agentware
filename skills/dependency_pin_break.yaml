@@ -1,0 +1,19 @@
+{
+  "name": "dependency_pin_break",
+  "description": "Relax impossible package pin",
+  "trigger_pattern": "Could not find a version",
+  "allowed_tools": [
+    "read_log",
+    "read_file",
+    "apply_patch",
+    "run_tests",
+    "open_draft_pr"
+  ],
+  "example_steps": [
+    "Read ci.log",
+    "Inspect app.py/pyproject",
+    "Relax impossible pin",
+    "Run tests"
+  ],
+  "enabled": true
+}

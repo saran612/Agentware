@@ -109,7 +109,15 @@ async def run_incident(
         "- open_draft_pr: {branch: str, title: str, body: str}\n"
         "- escalate: {summary: str}"
     )
-    context_notes = [TOOL_SCHEMAS, f"OBSERVE ci_log:\n{wrapped_log}"]
+    from ci_medic.skills import matching_skills
+
+    loaded_skills = matching_skills(ci_log)
+    if loaded_skills:
+        audit.append({"event": "SKILLS_LOADED", "step": 0, "skills": [s.name for s in loaded_skills]})
+        skill_text = "\n".join(f"- {s.name}: {s.description} (steps: {', '.join(s.example_steps)})" for s in loaded_skills)
+        context_notes = [TOOL_SCHEMAS, f"MATCHING SKILLS:\n{skill_text}", f"OBSERVE ci_log:\n{wrapped_log}"]
+    else:
+        context_notes = [TOOL_SCHEMAS, f"OBSERVE ci_log:\n{wrapped_log}"]
 
     def emit(ev: dict[str, Any]) -> None:
         if on_event:

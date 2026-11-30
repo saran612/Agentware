@@ -1,0 +1,19 @@
+{
+  "name": "regression",
+  "description": "Locate culprit commit via bisect",
+  "trigger_pattern": "AssertionError",
+  "allowed_tools": [
+    "read_log",
+    "locate_culprit",
+    "read_file",
+    "apply_patch",
+    "run_tests",
+    "open_draft_pr"
+  ],
+  "example_steps": [
+    "Run locate_culprit",
+    "Inspect diff",
+    "Patch & verify"
+  ],
+  "enabled": true
+}

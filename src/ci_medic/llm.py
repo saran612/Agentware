@@ -246,12 +246,15 @@ class GeminiLLM(LLMClient):
         if self._calls >= self.max_calls:
             raise RuntimeError("Per-incident Gemini call budget exceeded")
         self._calls += 1
+        call_deadline = time.monotonic() + float(kwargs.get("max_call_seconds", 90.0))
         last_err: Exception | None = None
         for model in self.fallback_chain:
-            if self._is_circuit_open(model):
+            if self._is_circuit_open(model) or time.monotonic() >= call_deadline:
                 continue
             delay = 2.0
-            for attempt in range(6):
+            for attempt in range(3):
+                if time.monotonic() >= call_deadline:
+                    break
                 self._rate_limit()
                 try:
                     resp = self._client.post(
@@ -275,11 +278,14 @@ class GeminiLLM(LLMClient):
                         last_err = httpx.HTTPStatusError(
                             f"HTTP {resp.status_code}", request=resp.request, response=resp
                         )
-                        if attempt == 5 or self._is_circuit_open(model):
+                        if attempt == 2 or self._is_circuit_open(model):
                             break
                         ra = resp.headers.get("Retry-After")
                         wait = float(ra) if ra and ra.replace(".", "", 1).isdigit() else min(60.0, delay + random.uniform(0, 0.5))
-                        time.sleep(wait)
+                        remaining = call_deadline - time.monotonic()
+                        if remaining <= 0:
+                            break
+                        time.sleep(min(wait, remaining))
                         delay = min(60.0, delay * 2)
                         continue
                     resp.raise_for_status()

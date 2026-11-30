@@ -194,3 +194,21 @@ def test_gemini_all_models_down_escalates_cleanly(monkeypatch, tmp_path):
     ))
     assert res.outcome == "escalate"
     assert "LLM unavailable" in res.summary
+
+
+def test_gemini_all_503_respects_call_cap(monkeypatch):
+    import time as _time
+    monkeypatch.setattr(_time, "sleep", lambda _: None)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json={"models": [
+                {"name": "models/gemini-flash-1", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-flash-lite-1", "supportedGenerationMethods": ["generateContent"]},
+            ]})
+        return httpx.Response(503, json={"error": {"code": 503}})
+
+    llm = GeminiLLM(api_key="AIzaSyTestKey12345678901234567890", rpm=1000, client=httpx.Client(transport=httpx.MockTransport(handler)))
+    with pytest.raises(RuntimeError, match="exhausted fallback chain"):
+        llm.complete("test", max_call_seconds=0.1)
+    assert llm.retry_events >= 1

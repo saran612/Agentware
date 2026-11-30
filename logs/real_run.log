@@ -51,3 +51,6 @@ path
   Field required [type=missing, input_value={}, input_type=dict]
     For further information visit https://errors.pydantic.dev/2.14/v/missing
 --- Pass 1 ---
+[DONE] dependency_pin_break | outcome=escalate | steps=2 | tokens=917 | cost=$0.000000 | model=gemini-3-flash-preview | retries=6 | blocks=0 | score=FAIL
+[DONE] failing_unit_test | outcome=escalate | steps=2 | tokens=809 | cost=$0.000000 | model=gemini-3-flash-preview | retries=6 | blocks=0 | score=FAIL
+[DONE] flaky_test | outcome=escalate | steps=2 | tokens=1030 | cost=$0.000000 | model=gemini-3-flash-preview | retries=6 | blocks=0 | score=FAIL

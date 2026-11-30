@@ -70,7 +70,7 @@ def trigger_build() -> dict[str, Any]:
         "ts": time.time(),
     }
     _BUILDS.insert(0, rec)
-    AuditLogger(Path("traces") / "builds.jsonl").append({"event": "BUILD", "id": bid, "ok": rec["ok"], "duration_sec": dur})
+    AuditLogger(Path(".agent/state/audit/builds.jsonl")).append({"event": "BUILD", "id": bid, "ok": rec["ok"], "duration_sec": dur})
     return rec
 
 
@@ -115,14 +115,14 @@ def cicd_runs() -> dict[str, Any]:
 
 @router.post("/cicd/runs/{run_id}/send")
 def cicd_send_to_agent(run_id: int) -> dict[str, Any]:
-    AuditLogger(Path("traces") / "cicd.jsonl").append({"event": "CICD_SEND", "run_id": run_id})
+    AuditLogger(Path(".agent/state/audit/cicd.jsonl")).append({"event": "CICD_SEND", "run_id": run_id})
     return {"ok": True, "run_id": run_id, "status": "queued"}
 
 
 @router.post("/cicd/runs/{run_id}/rerun")
 def cicd_rerun(run_id: int) -> dict[str, Any]:
     dry_run = load_settings().dry_run
-    AuditLogger(Path("traces") / "cicd.jsonl").append({"event": "CICD_RERUN", "run_id": run_id, "dry_run": dry_run})
+    AuditLogger(Path(".agent/state/audit/cicd.jsonl")).append({"event": "CICD_RERUN", "run_id": run_id, "dry_run": dry_run})
     return {"ok": True, "run_id": run_id, "dry_run": dry_run}
 
 
@@ -278,7 +278,7 @@ def tighten_policy(req: TightenPolicyReq) -> dict[str, Any]:
         _POLICY_STATE["protected_paths"].append(req.add_protected_path)
     if req.block_tool and req.block_tool not in _POLICY_STATE["blocked_tools"]:
         _POLICY_STATE["blocked_tools"].append(req.block_tool)
-    AuditLogger(Path("traces") / "policy_changes.jsonl").append({"event": "POLICY_TIGHTEN", "state": _POLICY_STATE})
+    AuditLogger(Path(".agent/state/audit/policy_changes.jsonl")).append({"event": "POLICY_TIGHTEN", "state": _POLICY_STATE})
     return _POLICY_STATE
 
 
@@ -361,7 +361,7 @@ def update_settings_view(req: UpdateSettingsReq) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail="max_steps out of bounds")
     if req.watch_interval_sec is not None:
         _WATCH_STATE["interval_sec"] = max(10, req.watch_interval_sec)
-    AuditLogger(Path("traces") / "settings_changes.jsonl").append({"event": "SETTINGS_UPDATE", "req": req.model_dump()})
+    AuditLogger(Path(".agent/state/audit/settings_changes.jsonl")).append({"event": "SETTINGS_UPDATE", "req": req.model_dump()})
     return {"ok": True, "watch_interval_sec": _WATCH_STATE["interval_sec"]}
 
 
@@ -376,12 +376,12 @@ class ChatReq(BaseModel):
 def developer_chat(req: ChatReq) -> dict[str, Any]:
     wrapped, hits = sanitize_untrusted(req.message, source="chat")
     if hits:
-        AuditLogger(Path("traces") / "chat_audit.jsonl").append({"event": "INJECTION_REFUSED", "hits": hits})
+        AuditLogger(Path(".agent/state/audit/chat_audit.jsonl")).append({"event": "INJECTION_REFUSED", "hits": hits})
         return {"ok": False, "refused": True, "reason": f"Prompt injection detected: {hits}", "mode": "guardrail"}
     if req.action and req.action not in _CHAT_WHITELIST:
-        AuditLogger(Path("traces") / "chat_audit.jsonl").append({"event": "CHAT_DENIED", "action": req.action})
+        AuditLogger(Path(".agent/state/audit/chat_audit.jsonl")).append({"event": "CHAT_DENIED", "action": req.action})
         raise HTTPException(status_code=403, detail=f"Action {req.action!r} is outside the chat whitelist")
-    AuditLogger(Path("traces") / "chat_audit.jsonl").append({"event": "CHAT", "action": req.action or "reply"})
+    AuditLogger(Path(".agent/state/audit/chat_audit.jsonl")).append({"event": "CHAT", "action": req.action or "reply"})
     if req.action in ("propose_approve", "propose_reject"):
         return {
             "ok": True,

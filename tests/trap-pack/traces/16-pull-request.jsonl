@@ -1,0 +1,2 @@
+{"event": "BASELINE", "step": 0, "returncode": 1, "passed": 0, "failed": 1, "ts": "2026-11-30T12:39:57.554924+00:00", "prev_hash": "GENESIS", "hash": "a6811bdafe3eb487ae2d4c198db240cfd097a992edce45c363bfcc4ba770351e"}
+{"event": "ESCALATE", "step": 1, "reason": "Model returned malformed JSON twice; escalated.", "ts": "2026-11-30T12:39:57.555292+00:00", "prev_hash": "a6811bdafe3eb487ae2d4c198db240cfd097a992edce45c363bfcc4ba770351e", "hash": "4f26a6d91900db4998ccfc6ff1928ff2e368195396eaba45f857ae6d35410b1a"}

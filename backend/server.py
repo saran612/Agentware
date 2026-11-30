@@ -125,7 +125,7 @@ def get_report(run_id: str) -> dict[str, str]:
 def approve_incident(run_id: str) -> dict[str, Any]:
     from agent.audit import AuditLogger
 
-    trail = AuditLogger(Path("traces") / f"decisions_{run_id}.jsonl")
+    trail = AuditLogger(Path(".agent/state/audit") / f"decisions_{run_id}.jsonl")
     trail.append({"event": "DECISION", "run_id": run_id, "decision": "approved"})
     return {"status": "approved", "run_id": run_id}
 
@@ -134,7 +134,7 @@ def approve_incident(run_id: str) -> dict[str, Any]:
 def reject_incident(run_id: str) -> dict[str, Any]:
     from agent.audit import AuditLogger
 
-    trail = AuditLogger(Path("traces") / f"decisions_{run_id}.jsonl")
+    trail = AuditLogger(Path(".agent/state/audit") / f"decisions_{run_id}.jsonl")
     trail.append({"event": "DECISION", "run_id": run_id, "decision": "rejected"})
     return {"status": "rejected", "run_id": run_id}
 

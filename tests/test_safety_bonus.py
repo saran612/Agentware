@@ -118,3 +118,24 @@ def test_spa_serving_and_audit_verify_endpoints():
     assert client.get("/app/some/spa/route").status_code == 200
     assert client.get("/incidents/1004/verify").status_code == 200
     assert client.get("/incidents/1004/audit").status_code == 200
+
+
+def test_audit_logger_resume_and_concurrent_appends(tmp_path: Path):
+    import concurrent.futures
+    from agent.audit import AuditLogger, verify_trace
+
+    p = tmp_path / "chain.jsonl"
+    a1 = AuditLogger(p)
+    a1.append({"event": "STEP", "step": 1})
+    a2 = AuditLogger(p)
+    a2.append({"event": "STEP", "step": 2})
+    ok, msg = verify_trace(p)
+    assert ok, msg
+
+    def worker(i: int) -> None:
+        AuditLogger(p).append({"event": "CONC", "step": i})
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        list(ex.map(worker, range(3, 11)))
+    ok2, msg2 = verify_trace(p)
+    assert ok2, msg2

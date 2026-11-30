@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -23,16 +24,35 @@ class AuditLogger:
         self.trace_path = trace_path
         self.trace_path.parent.mkdir(parents=True, exist_ok=True)
         self.prev_hash = "GENESIS"
+        if self.trace_path.exists():
+            lines = [ln for ln in self.trace_path.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip()]
+            if lines:
+                try:
+                    self.prev_hash = json.loads(lines[-1]).get("hash", "GENESIS")
+                except json.JSONDecodeError:
+                    pass
 
     def append(self, record: dict[str, Any]) -> dict[str, Any]:
         clean = json.loads(redact_secrets(json.dumps(record, default=str)))
         clean.setdefault("ts", datetime.now(timezone.utc).isoformat())
-        clean["prev_hash"] = self.prev_hash
-        rec_hash = _hash_record(self.prev_hash, clean)
-        clean["hash"] = rec_hash
-        with self.trace_path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(clean, default=str) + "\n")
-        self.prev_hash = rec_hash
+        with self.trace_path.open("a+", encoding="utf-8") as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            try:
+                fh.seek(0)
+                lines = [ln for ln in fh.read().splitlines() if ln.strip()]
+                if lines:
+                    try:
+                        self.prev_hash = json.loads(lines[-1]).get("hash", self.prev_hash)
+                    except json.JSONDecodeError:
+                        pass
+                clean["prev_hash"] = self.prev_hash
+                rec_hash = _hash_record(self.prev_hash, clean)
+                clean["hash"] = rec_hash
+                fh.write(json.dumps(clean, default=str) + "\n")
+                fh.flush()
+                self.prev_hash = rec_hash
+            finally:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
         return clean
 
 

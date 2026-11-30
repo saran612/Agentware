@@ -68,9 +68,14 @@ def replay_fixture(fixture_dir: Path, traces_dir: Path | None = None) -> RunResu
         if payload.get("action") in ("open_draft_pr", "escalate") or payload.get("phase") == "REPORT":
             break
 
-    with trace_file.open("w", encoding="utf-8") as fh:
-        for rec in records:
-            fh.write(redact_secrets(json.dumps(rec)) + "\n")
+    from ci_medic.audit import AuditLogger
+
+    if trace_file.exists():
+        trace_file.unlink()
+    trail = AuditLogger(trace_file)
+    for rec in records:
+        safe_rec = json.loads(redact_secrets(json.dumps(rec)))
+        trail.append(safe_rec)
 
     outcome = llm.recorded_outcome
     expected = str(meta["expected_outcome"])

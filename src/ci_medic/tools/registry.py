@@ -112,7 +112,7 @@ def execute_tool(name: str, raw_args: dict[str, Any], ctx: ToolContext) -> dict[
 
     if name == "run_tests":
         args = RunTestsArgs(**raw_args)
-        res = ctx.sandbox.run([sys.executable, "-m", "pytest", "-q"], timeout_sec=args.timeout_sec)
+        res = ctx.sandbox.run([sys.executable, "-B", "-m", "pytest", "-q"], timeout_sec=args.timeout_sec)
         return {
             "ok": res.returncode == 0,
             "returncode": res.returncode,
@@ -133,6 +133,12 @@ def execute_tool(name: str, raw_args: dict[str, Any], ctx: ToolContext) -> dict[
     if name == "post_comment":
         args = PostCommentArgs(**raw_args)
         return {"ok": True, "output": f"Comment recorded (dry_run={ctx.dry_run}): {_cap(args.body)}"}
+
+    if name == "locate_culprit":
+        from ci_medic.locator import locate_culprit
+
+        max_c = int(raw_args.get("max_checkouts", 6))
+        return locate_culprit(ctx.sandbox.repo_dir, max_checkouts=max_c)
 
     if name == "escalate":
         args = EscalateArgs(**raw_args)

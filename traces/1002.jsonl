@@ -1,3 +1,0 @@
-{"ts": "2026-11-30T04:08:10.427387+00:00", "run_id": 1002, "step": 1, "data": {"phase": "OBSERVE", "hypothesis": "Investigating import_error", "action": "read_logs", "tokens": 120}, "tokens": 120, "cost_usd": 0.00036}
-{"ts": "2026-11-30T04:08:10.427410+00:00", "run_id": 1002, "step": 2, "data": {"phase": "PLAN", "hypothesis": "Renamed calc_total back to compute_total to match test import.", "action": "propose_fix", "tokens": 180}, "tokens": 180, "cost_usd": 0.00054}
-{"ts": "2026-11-30T04:08:10.427429+00:00", "run_id": 1002, "step": 3, "data": {"phase": "VERIFY", "hypothesis": "Fix verified", "action": "open_draft_pr", "tokens": 150}, "tokens": 150, "cost_usd": 0.00045}

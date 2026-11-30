@@ -26,8 +26,13 @@ def test_template_secret_check_fails_on_secret(tmp_path: Path):
         validate_no_secrets_in_templates(tmp_path)
 
 
-def test_load_settings_defaults():
-    s = load_settings()
+def test_load_settings_defaults(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("CI_MEDIC_LLM_BACKEND", raising=False)
+    monkeypatch.delenv("CI_MEDIC_DRY_RUN", raising=False)
+    monkeypatch.delenv("CI_MEDIC_MAX_STEPS", raising=False)
+    from ci_medic.config import Settings
+
+    s = Settings(_env_file=None)
     assert s.llm_backend == "gemini"
     assert s.dry_run is True
     assert s.max_steps == 6

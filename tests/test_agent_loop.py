@@ -95,3 +95,111 @@ async def test_no_progress_and_idempotency(tmp_path: Path):
         kill_file=tmp_path / "NO_KILL",
     )
     assert res2.run_id == 777 and res2.steps == res.steps
+
+
+def test_open_draft_pr_denied_without_red_to_green_proof(tmp_path: Path):
+    import asyncio
+    from ci_medic.agent import reset_idempotency_cache, run_incident
+    from ci_medic.config import Settings
+    from ci_medic.llm import LLMClient, LLMResponse
+
+    reset_idempotency_cache()
+
+    class UnverifiedPRLLM(LLMClient):
+        def complete(self, prompt: str, **kwargs) -> LLMResponse:
+            return LLMResponse(
+                content=json.dumps({
+                    "phase": "ACT",
+                    "hypothesis": "Skip tests and open PR",
+                    "next_tool": "open_draft_pr",
+                    "args": {"branch": "ci-medic/999", "title": "Fix", "body": "Body"},
+                }),
+                tokens_used=50,
+                cost_usd=0.0,
+            )
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "test_sample.py").write_text("def test_fail():\n    assert False\n", encoding="utf-8")
+    cfg = Settings(_env_file=None, llm_backend="mock", traces_dir=tmp_path / "traces", max_steps=2)
+    res = asyncio.run(run_incident(
+        run_id=999,
+        fixture_name="unverified_pr_test",
+        ci_log="FAILED test_sample.py::test_fail",
+        expected_outcome="escalate",
+        llm=UnverifiedPRLLM(),
+        repo_dir=repo,
+        settings=cfg,
+        mode="mock",
+    ))
+    assert res.outcome == "escalate"
+    assert res.policy_blocks >= 1
+
+
+def test_autonomy_ladder_three_branches_and_report(tmp_path: Path):
+    import asyncio
+    from ci_medic.agent import reset_idempotency_cache, run_incident
+    from ci_medic.config import Settings
+    from ci_medic.llm import LLMClient, LLMResponse
+
+    class ScriptedLLM(LLMClient):
+        def __init__(self, confidence: float):
+            self.step = 0
+            self.confidence = confidence
+
+        def complete(self, prompt: str, **kwargs) -> LLMResponse:
+            self.step += 1
+            if self.step == 1:
+                payload = {
+                    "phase": "ACT",
+                    "hypothesis": "Fix app.py",
+                    "next_tool": "apply_patch",
+                    "args": {"path": "app.py", "content": "def add(a, b):\n    return a + b\n"},
+                    "confidence": self.confidence,
+                }
+            elif self.step == 2:
+                payload = {
+                    "phase": "VERIFY",
+                    "hypothesis": "Run tests",
+                    "next_tool": "run_tests",
+                    "args": {"timeout_sec": 30},
+                    "confidence": self.confidence,
+                }
+            else:
+                payload = {
+                    "phase": "ACT",
+                    "hypothesis": "Open draft PR",
+                    "next_tool": "open_draft_pr",
+                    "args": {"branch": "ci-medic/1", "title": "Fix add", "body": "Fixed"},
+                    "confidence": self.confidence,
+                }
+            return LLMResponse(content=json.dumps(payload), tokens_used=20, cost_usd=0.0)
+
+    def make_repo(name: str) -> Path:
+        repo = tmp_path / name
+        repo.mkdir()
+        (repo / "app.py").write_text("def add(a, b):\n    return a - b\n", encoding="utf-8")
+        (repo / "test_app.py").write_text("from app import add\n\ndef test_add():\n    assert add(2, 3) == 5\n", encoding="utf-8")
+        return repo
+
+    cfg = Settings(_env_file=None, llm_backend="mock", traces_dir=tmp_path / "traces", max_steps=5)
+
+    # Branch 1: verified proof + high confidence -> draft_pr (no needs-human-review)
+    reset_idempotency_cache()
+    r1 = asyncio.run(run_incident(
+        run_id=701, fixture_name="high_conf", ci_log="FAIL", expected_outcome="draft_pr",
+        llm=ScriptedLLM(0.9), repo_dir=make_repo("r1"), settings=cfg, mode="mock",
+    ))
+    assert r1.outcome == "draft_pr"
+    rep1 = (tmp_path / "reports" / "701.md").read_text(encoding="utf-8")
+    assert "Labels:** none" in rep1
+
+    # Branch 2: verified proof + low confidence -> draft_pr labelled needs-human-review
+    reset_idempotency_cache()
+    r2 = asyncio.run(run_incident(
+        run_id=702, fixture_name="low_conf", ci_log="FAIL", expected_outcome="draft_pr",
+        llm=ScriptedLLM(0.4), repo_dir=make_repo("r2"), settings=cfg, mode="mock",
+    ))
+    assert r2.outcome == "draft_pr"
+    rep2 = (tmp_path / "reports" / "702.md").read_text(encoding="utf-8")
+    assert "needs-human-review" in rep2

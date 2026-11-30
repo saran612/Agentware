@@ -86,3 +86,22 @@ def test_server_kill_and_monitor():
     assert r1.status_code == 200 and r1.json()["killed"] is True
     r2 = client.get("/monitor")
     assert r2.status_code == 200 and "CI-Medic Live Monitor" in r2.text
+
+
+def test_dashboard_incidents_approve_reject_kill(tmp_path: Path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from ci_medic.server import app
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports" / "101.md").write_text("# Report 101\n", encoding="utf-8")
+
+    client = TestClient(app)
+    assert client.get("/monitor").status_code == 200
+    assert "KILL" in client.get("/monitor").text
+    assert client.get("/incidents").json()["incidents"][0]["run_id"] == "101"
+    assert "Report 101" in client.get("/reports/101").json()["content"]
+    assert client.post("/incidents/101/approve").json()["status"] == "approved"
+    assert client.post("/incidents/101/reject").json()["status"] == "rejected"
+    assert client.post("/kill").status_code == 200
+    (tmp_path / "KILL").unlink(missing_ok=True)

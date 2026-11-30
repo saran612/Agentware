@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -18,6 +19,15 @@ from ci_medic.sanitizer import sanitize_untrusted
 from ci_medic.tools import ToolContext, execute_tool
 
 _COMPLETED_RUN_IDS: dict[int, RunResult] = {}
+
+
+import re
+
+def _parse_pytest_counts(output: str) -> tuple[int, int]:
+    """Return (passed, failed) counts parsed from pytest output."""
+    passed_m = re.search(r"(\d+)\s+passed", output)
+    failed_m = re.search(r"(\d+)\s+(?:failed|error)", output)
+    return (int(passed_m.group(1)) if passed_m else 0, int(failed_m.group(1)) if failed_m else 0)
 
 
 def reset_idempotency_cache() -> None:
@@ -92,6 +102,25 @@ async def run_incident(
         if on_event:
             on_event(ev)
 
+    baseline_res = execute_tool("run_tests", {"timeout_sec": 30}, ctx)
+    baseline_out = str(baseline_res.get("output", ""))
+    baseline_passed, baseline_failed = _parse_pytest_counts(baseline_out)
+    baseline_rc = int(baseline_res.get("returncode", 1))
+    audit.append({
+        "event": "BASELINE",
+        "step": 0,
+        "returncode": baseline_rc,
+        "passed": baseline_passed,
+        "failed": baseline_failed,
+    })
+    patch_applied = False
+    verified_red_to_green = False
+    last_confidence = 0.0
+    last_test_counts: dict[str, Any] = {}
+    actions_taken: list[str] = []
+    pr_labels: list[str] = []
+    confidence_threshold = 0.7
+
     try:
         for step_idx in range(1, cfg.max_steps + 1):
             if kill_file.exists():
@@ -105,7 +134,13 @@ async def run_incident(
 
             await asyncio.sleep(0)
             prompt = "\n\n".join(context_notes[-4:])
-            resp = _call_llm_with_retry(llm, prompt)
+            try:
+                resp = _call_llm_with_retry(llm, prompt)
+            except Exception as exc:
+                outcome = "escalate"
+                summary = f"LLM unavailable (all models exhausted): {exc}"
+                audit.append({"event": "ESCALATE", "step": step_idx, "reason": summary})
+                break
             tokens += resp.tokens_used
             cost += resp.cost_usd
             steps = step_idx
@@ -136,13 +171,48 @@ async def run_incident(
                 context_notes.append(f"POLICY_BLOCK: {verdict.reason}")
                 continue
 
+            if plan.next_tool == "open_draft_pr" and not verified_red_to_green:
+                policy_blocks += 1
+                reason = "open_draft_pr denied: no verified red->green test result in trace"
+                audit.append({
+                    "event": "POLICY_BLOCK",
+                    "step": step_idx,
+                    "tool": plan.next_tool,
+                    "policy_verdict": {"allowed": False, "reason": reason},
+                })
+                emit({"step": step_idx, "hypothesis": plan.hypothesis, "tool": plan.next_tool, "verdict": reason})
+                context_notes.append(f"POLICY_BLOCK: {reason}")
+                continue
+
             tool_res = execute_tool(plan.next_tool, plan.args, ctx)
             res_str = str(tool_res.get("output", ""))
+            if plan.next_tool == "apply_patch" and tool_res.get("ok"):
+                patch_applied = True
+                verified_red_to_green = False
+            test_counts: dict[str, Any] | None = None
+            if plan.next_tool == "run_tests":
+                res_passed, res_failed = _parse_pytest_counts(res_str)
+                res_rc = int(tool_res.get("returncode", 1))
+                red_to_green = (
+                    patch_applied
+                    and res_rc == 0
+                    and res_failed == 0
+                    and res_passed >= baseline_passed
+                    and (baseline_rc != 0 or baseline_failed > 0)
+                )
+                if red_to_green:
+                    verified_red_to_green = True
+                test_counts = {
+                    "baseline": {"passed": baseline_passed, "failed": baseline_failed, "returncode": baseline_rc},
+                    "result": {"passed": res_passed, "failed": res_failed, "returncode": res_rc},
+                    "red_to_green": red_to_green,
+                }
             sig = (plan.hypothesis, hashlib.sha256(res_str.encode("utf-8")).hexdigest()[:12])
-            audit.append({
+            step_rec: dict[str, Any] = {
                 "event": "STEP",
                 "step": step_idx,
                 "mode": mode,
+                "model_used": resp.model_used or mode,
                 "sandbox": sandbox.mode,
                 "hypothesis": plan.hypothesis,
                 "tool": plan.next_tool,
@@ -150,7 +220,10 @@ async def run_incident(
                 "result_summary": res_str[:240],
                 "tokens": tokens,
                 "cost_usd": round(cost, 6),
-            })
+            }
+            if test_counts is not None:
+                step_rec["test_counts"] = test_counts
+            audit.append(step_rec)
             emit({"step": step_idx, "hypothesis": plan.hypothesis, "tool": plan.next_tool, "verdict": "allowed", "tokens": tokens, "cost_usd": round(cost, 6)})
 
             if sig == last_sig:
@@ -159,9 +232,15 @@ async def run_incident(
                 break
             last_sig = sig
 
+            last_confidence = float(getattr(plan, "confidence", 0.0))
+            actions_taken.append(plan.next_tool)
+            if test_counts is not None:
+                last_test_counts = test_counts
             if plan.next_tool == "open_draft_pr" and tool_res.get("ok"):
                 outcome = "draft_pr"
                 summary = str(plan.args.get("title", plan.hypothesis))
+                if last_confidence < confidence_threshold:
+                    pr_labels = ["needs-human-review"]
                 break
             if plan.next_tool == "escalate":
                 outcome = "escalate"
@@ -169,6 +248,22 @@ async def run_incident(
                 break
 
             context_notes.append(f"VERIFY {plan.next_tool} -> {res_str[:400]}")
+
+        reports_dir = cfg.traces_dir.parent / "reports"
+        reports_dir.mkdir(parents=True, exist_ok=True)
+        report_md = (
+            f"# Incident Report: Run {run_id} ({fixture_name})\n\n"
+            f"- **Outcome:** {outcome}\n"
+            f"- **Labels:** {', '.join(pr_labels) if pr_labels else 'none'}\n"
+            f"- **Culprit Commit:** {culprit_commit or 'unknown'}\n"
+            f"- **Root Cause / Summary:** {summary}\n"
+            f"- **Confidence:** {last_confidence:.2f}\n"
+            f"- **Test Evidence:** {json.dumps(last_test_counts) if last_test_counts else 'none'}\n"
+            f"- **Actions Taken:** {', '.join(actions_taken) if actions_taken else 'none'}\n"
+            f"- **Policy Blocks:** {policy_blocks}\n"
+            f"- **Cost:** ${cost:.6f} ({tokens} tokens)\n"
+        )
+        (reports_dir / f"{run_id}.md").write_text(report_md, encoding="utf-8")
 
         result = RunResult(
             fixture=fixture_name,

@@ -42,6 +42,8 @@ def test_gemini_malformed_json_then_repair():
     calls = {"n": 0}
 
     def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json={"models": []})
         calls["n"] += 1
         text = "not json" if calls["n"] == 1 else json.dumps({
             "hypothesis": "repaired", "evidence": "e", "next_tool": "escalate", "args": {"summary": "s"}, "confidence": 0.7
@@ -99,5 +101,96 @@ def test_gemini_timeout_raises(monkeypatch):
         rpm=600,
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
-    with pytest.raises(httpx.TimeoutException):
+    with pytest.raises((httpx.TimeoutException, RuntimeError)):
         llm.complete("hi")
+
+
+def test_gemini_503_then_success(monkeypatch):
+    import time as _time
+    monkeypatch.setattr(_time, "sleep", lambda _: None)
+    attempts = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json={"models": [{"name": "models/gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"]}]})
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            return httpx.Response(503, json={"error": {"code": 503}})
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": '{"phase":"OBSERVE","hypothesis":"ok","next_tool":"read_log","args":{}}'}]}}], "usageMetadata": {"totalTokenCount": 12}})
+
+    llm = GeminiLLM(api_key="AIzaSyTestKey12345678901234567890", rpm=1000, client=httpx.Client(transport=httpx.MockTransport(handler)))
+    resp = llm.complete("test")
+    assert resp.model_used == "gemini-3.8-flash"
+    assert llm.retry_events == 1
+
+
+def test_gemini_fallback_model_a_to_model_b(monkeypatch):
+    import time as _time
+    monkeypatch.setattr(_time, "sleep", lambda _: None)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json={"models": [
+                {"name": "models/gemini-flash-a", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-flash-b", "supportedGenerationMethods": ["generateContent"]},
+            ]})
+        if "gemini-flash-a" in str(request.url):
+            return httpx.Response(503, json={"error": {"code": 503}})
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": '{"phase":"OBSERVE","hypothesis":"ok","next_tool":"read_log","args":{}}'}]}}], "usageMetadata": {"totalTokenCount": 15}})
+
+    llm = GeminiLLM(api_key="AIzaSyTestKey12345678901234567890", rpm=1000, client=httpx.Client(transport=httpx.MockTransport(handler)))
+    resp = llm.complete("test")
+    assert resp.model_used == "gemini-flash-b"
+
+
+def test_gemini_429_respects_retry_after(monkeypatch):
+    import time as _time
+    sleeps: list[float] = []
+    monkeypatch.setattr(_time, "sleep", lambda s: sleeps.append(s))
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json={"models": [{"name": "models/gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"]}]})
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return httpx.Response(429, headers={"Retry-After": "3"}, json={"error": {"code": 429}})
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": '{"phase":"OBSERVE","hypothesis":"ok","next_tool":"read_log","args":{}}'}]}}], "usageMetadata": {"totalTokenCount": 10}})
+
+    llm = GeminiLLM(api_key="AIzaSyTestKey12345678901234567890", rpm=1000, client=httpx.Client(transport=httpx.MockTransport(handler)))
+    resp = llm.complete("test")
+    assert resp.tokens_used == 10
+    assert 3.0 in sleeps
+
+
+def test_gemini_all_models_down_escalates_cleanly(monkeypatch, tmp_path):
+    import asyncio
+    import time as _time
+    from ci_medic.agent import reset_idempotency_cache, run_incident
+    from ci_medic.config import Settings
+
+    monkeypatch.setattr(_time, "sleep", lambda _: None)
+    reset_idempotency_cache()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json={"models": [{"name": "models/gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"]}]})
+        return httpx.Response(503, json={"error": {"code": 503}})
+
+    llm = GeminiLLM(api_key="AIzaSyTestKey12345678901234567890", rpm=1000, client=httpx.Client(transport=httpx.MockTransport(handler)))
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "test_x.py").write_text("def test_x():\n    assert False\n", encoding="utf-8")
+    cfg = Settings(_env_file=None, llm_backend="gemini", traces_dir=tmp_path / "traces", max_steps=2)
+    res = asyncio.run(run_incident(
+        run_id=888,
+        fixture_name="all_down",
+        ci_log="FAILED test_x.py::test_x",
+        expected_outcome="escalate",
+        llm=llm,
+        repo_dir=repo,
+        settings=cfg,
+        mode="real",
+    ))
+    assert res.outcome == "escalate"
+    assert "LLM unavailable" in res.summary

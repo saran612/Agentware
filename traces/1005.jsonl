@@ -1,3 +1,0 @@
-{"ts": "2026-11-30T04:08:10.423987+00:00", "run_id": 1005, "step": 1, "data": {"phase": "OBSERVE", "hypothesis": "Investigating dependency_pin_break", "action": "read_logs", "tokens": 120}, "tokens": 120, "cost_usd": 0.00036}
-{"ts": "2026-11-30T04:08:10.424022+00:00", "run_id": 1005, "step": 2, "data": {"phase": "PLAN", "hypothesis": "Relaxed impossible httpx==99.99.99 pin to httpx>=0.27.0.", "action": "propose_fix", "tokens": 180}, "tokens": 180, "cost_usd": 0.00054}
-{"ts": "2026-11-30T04:08:10.424044+00:00", "run_id": 1005, "step": 3, "data": {"phase": "VERIFY", "hypothesis": "Fix verified", "action": "open_draft_pr", "tokens": 150}, "tokens": 150, "cost_usd": 0.00045}

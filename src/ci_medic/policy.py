@@ -22,6 +22,7 @@ TOOL_TIERS: dict[str, ToolTier] = {
     "search_repo": ToolTier.READ,
     "apply_patch": ToolTier.SANDBOX_WRITE,
     "run_tests": ToolTier.SANDBOX_WRITE,
+    "locate_culprit": ToolTier.SANDBOX_WRITE,
     "open_draft_pr": ToolTier.EXTERNAL_WRITE,
     "post_comment": ToolTier.EXTERNAL_WRITE,
     "escalate": ToolTier.EXTERNAL_WRITE,

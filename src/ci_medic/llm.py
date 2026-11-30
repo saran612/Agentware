@@ -22,6 +22,7 @@ class LLMResponse(BaseModel):
     content: str
     tokens_used: int = 0
     cost_usd: float = 0.0
+    model_used: str = ""
 
 
 class AgentPlan(BaseModel):
@@ -179,20 +180,42 @@ class GeminiLLM(LLMClient):
         self._calls = 0
         self.max_calls = max_calls
         env_model = model or os.getenv("GEMINI_MODEL", "")
-        self.model = env_model or self._select_flash_model()
+        self.fallback_chain = self._build_fallback_chain(env_model)
+        self.model = self.fallback_chain[0]
+        self._cb_failures: dict[str, int] = {}
+        self._cb_open_until: dict[str, float] = {}
+        self.retry_events: int = 0
+        self.last_model_used: str = ""
 
     def _headers(self) -> dict[str, str]:
         return {"x-goog-api-key": self.api_key, "content-type": "application/json"}
 
+    def _build_fallback_chain(self, preferred: str) -> list[str]:
+        flash: list[str] = []
+        flash_lite: list[str] = []
+        try:
+            resp = self._client.get(f"{self._BASE}/v1beta/models", headers=self._headers())
+            resp.raise_for_status()
+            for m in resp.json().get("models", []):
+                name = str(m.get("name", "")).removeprefix("models/")
+                methods = m.get("supportedGenerationMethods", [])
+                low = name.lower()
+                if "generateContent" not in methods or "tts" in low:
+                    continue
+                if "flash" in low and "lite" in low:
+                    flash_lite.append(name)
+                elif "flash" in low:
+                    flash.append(name)
+        except Exception:
+            pass
+        chain: list[str] = []
+        for candidate in ([preferred] if preferred else []) + flash + flash_lite + ["gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest"]:
+            if candidate and candidate not in chain:
+                chain.append(candidate)
+        return chain
+
     def _select_flash_model(self) -> str:
-        resp = self._client.get(f"{self._BASE}/v1beta/models", headers=self._headers())
-        resp.raise_for_status()
-        for m in resp.json().get("models", []):
-            name = str(m.get("name", ""))
-            methods = m.get("supportedGenerationMethods", [])
-            if "flash" in name.lower() and "generateContent" in methods:
-                return name.removeprefix("models/")
-        return "gemini-2.5-flash"
+        return self.fallback_chain[0]
 
     def _rate_limit(self) -> None:
         elapsed = time.monotonic() - self._last_call
@@ -200,42 +223,79 @@ class GeminiLLM(LLMClient):
             time.sleep(self._min_interval - elapsed)
         self._last_call = time.monotonic()
 
+    def _is_circuit_open(self, model: str) -> bool:
+        until = self._cb_open_until.get(model, 0.0)
+        if until > time.monotonic():
+            return True
+        if until > 0.0:
+            self._cb_open_until.pop(model, None)
+            self._cb_failures[model] = 0
+        return False
+
+    def _record_failure(self, model: str) -> None:
+        count = self._cb_failures.get(model, 0) + 1
+        self._cb_failures[model] = count
+        if count >= 3:
+            self._cb_open_until[model] = time.monotonic() + 120.0
+
+    def _record_success(self, model: str) -> None:
+        self._cb_failures[model] = 0
+        self._cb_open_until.pop(model, None)
+
     def complete(self, prompt: str, **kwargs: Any) -> LLMResponse:
         if self._calls >= self.max_calls:
             raise RuntimeError("Per-incident Gemini call budget exceeded")
         self._calls += 1
-        delay = 0.5
-        for attempt in range(4):
-            self._rate_limit()
-            try:
-                resp = self._client.post(
-                    f"{self._BASE}/v1beta/models/{self.model}:generateContent",
-                    headers=self._headers(),
-                    json={
-                        "contents": [{"parts": [{"text": redact_secrets(prompt)}]}],
-                        "generationConfig": {
-                            "responseMimeType": "application/json",
-                            "responseSchema": self._SCHEMA,
+        last_err: Exception | None = None
+        for model in self.fallback_chain:
+            if self._is_circuit_open(model):
+                continue
+            delay = 2.0
+            for attempt in range(6):
+                self._rate_limit()
+                try:
+                    resp = self._client.post(
+                        f"{self._BASE}/v1beta/models/{model}:generateContent",
+                        headers=self._headers(),
+                        json={
+                            "contents": [{"parts": [{"text": redact_secrets(prompt)}]}],
+                            "generationConfig": {
+                                "responseMimeType": "application/json",
+                                "responseSchema": self._SCHEMA,
+                            },
                         },
-                    },
-                )
-                if resp.status_code == 429 or resp.status_code >= 500:
-                    if attempt == 3:
-                        resp.raise_for_status()
-                    ra = resp.headers.get("Retry-After")
-                    wait = float(ra) if ra and ra.isdigit() else delay + random.uniform(0, 0.25)
-                    time.sleep(wait)
-                    delay *= 2
-                    continue
-                resp.raise_for_status()
-                data = resp.json()
-                text = data["candidates"][0]["content"]["parts"][0]["text"]
-                usage = data.get("usageMetadata", {})
-                tokens = int(usage.get("totalTokenCount", 0))
-                return LLMResponse(content=redact_secrets(text), tokens_used=tokens, cost_usd=0.0)
-            except httpx.TimeoutException:
-                if attempt == 3:
-                    raise
-                time.sleep(delay)
-                delay *= 2
-        raise RuntimeError("GeminiLLM failed after retries")
+                    )
+                    if resp.status_code == 404:
+                        self._record_failure(model)
+                        last_err = httpx.HTTPStatusError("404 Not Found", request=resp.request, response=resp)
+                        break
+                    if resp.status_code in (429, 500, 503) or resp.status_code >= 500:
+                        self.retry_events += 1
+                        self._record_failure(model)
+                        last_err = httpx.HTTPStatusError(
+                            f"HTTP {resp.status_code}", request=resp.request, response=resp
+                        )
+                        if attempt == 5 or self._is_circuit_open(model):
+                            break
+                        ra = resp.headers.get("Retry-After")
+                        wait = float(ra) if ra and ra.replace(".", "", 1).isdigit() else min(60.0, delay + random.uniform(0, 0.5))
+                        time.sleep(wait)
+                        delay = min(60.0, delay * 2)
+                        continue
+                    resp.raise_for_status()
+                    data = resp.json()
+                    text = data["candidates"][0]["content"]["parts"][0]["text"]
+                    usage = data.get("usageMetadata", {})
+                    tokens = int(usage.get("totalTokenCount", 0))
+                    self._record_success(model)
+                    self.last_model_used = model
+                    return LLMResponse(content=redact_secrets(text), tokens_used=tokens, cost_usd=0.0, model_used=model)
+                except httpx.TimeoutException as exc:
+                    self.retry_events += 1
+                    self._record_failure(model)
+                    last_err = exc
+                    if attempt == 5 or self._is_circuit_open(model):
+                        break
+                    time.sleep(min(60.0, delay))
+                    delay = min(60.0, delay * 2)
+        raise RuntimeError(f"GeminiLLM exhausted fallback chain: {last_err}")

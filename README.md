@@ -21,6 +21,7 @@ make test
 
 ## Known Limits
 
-- **No `GEMINI_API_KEY` in build environment**: `GEMINI_API_KEY` was not present in `.env` or environment, so live Gemini runs could not be executed. `GeminiLLM` is verified via `httpx.MockTransport` tests (`tests/test_gemini_llm.py`).
+- **No live `GITHUB_TOKEN` / `GITHUB_REPO` in build environment**: `GitHubClient` (`src/ci_medic/github_client.py`) is verified via `httpx.MockTransport` (`tests/test_github_client.py`); live GitHub PR/comment creation is **UNVERIFIED**.
+- **Gemini 503s & fallback**: `GeminiLLM` builds a fallback chain from `GET /v1beta/models` with exponential backoff + jitter (2s–60s), `Retry-After` support, and a 2-minute circuit breaker.
 - **Mock-mode real-outcome scoring**: In offline `mock` mode, all 4 fixable fixtures (`failing_unit_test`, `import_error`, `lint_failure`, `dependency_pin_break`) fail `score.py` because `MockLLM` does not mutate the sandbox repo.
 - **Docker unavailable**: Sandbox execution fell back to timed `subprocess` (`"sandbox": "subprocess"`).

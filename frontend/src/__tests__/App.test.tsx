@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { App } from '../App'
+import { ErrorBoundary } from '../components/ErrorBoundary'
 import { parseSafeMarkdown } from '../safeMarkdown'
 import { timelineReducer, TimelineState } from '../timelineReducer'
 
@@ -23,7 +24,20 @@ describe('timelineReducer', () => {
   })
 })
 
-describe('App KILL button', () => {
+describe('ErrorBoundary', () => {
+  it('renders fallback on throwing child', () => {
+    const Boom = () => {
+      throw new Error('boom')
+    }
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<ErrorBoundary><Boom /></ErrorBoundary>)
+    expect(screen.getByText('Something failed to render')).toBeTruthy()
+    expect(screen.getByText('boom')).toBeTruthy()
+    vi.restoreAllMocks()
+  })
+})
+
+describe('App Kill button', () => {
   it('calls POST /kill exactly once', async () => {
     const fetchMock = vi.fn(async (url: string) => ({
       ok: true,
@@ -31,7 +45,7 @@ describe('App KILL button', () => {
     }))
     vi.stubGlobal('fetch', fetchMock)
     render(<App />)
-    const btn = screen.getByRole('button', { name: 'KILL' })
+    const btn = screen.getByRole('button', { name: 'Kill' })
     fireEvent.click(btn)
     const killCalls = fetchMock.mock.calls.filter((c) => c[0] === '/kill')
     expect(killCalls).toHaveLength(1)

@@ -1,0 +1,15 @@
+1
+00:00:00,000 --> 00:00:05,000
+CI-Medic Overview: proof-gated autonomy for failed CI runs (MOCK replay).
+
+2
+00:00:05,000 --> 00:00:12,000
+Incidents view: Timeline, Diff, safe Markdown Report, and hash-chained Audit.
+
+3
+00:00:12,000 --> 00:00:18,000
+Guardrails: tighten-only policy rejects loosening (422) and logs every change.
+
+4
+00:00:18,000 --> 00:00:25,000
+Logs, AI harness, and one-click Kill switch halting execution immediately.

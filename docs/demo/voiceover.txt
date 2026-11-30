@@ -1,0 +1,4 @@
+CI-Medic Overview: proof-gated autonomy for failed CI runs.
+Incidents view: Timeline, Diff, safe Markdown Report, and hash-chained Audit.
+Guardrails: tighten-only policy rejects loosening.
+One-click Kill switch halts execution immediately.

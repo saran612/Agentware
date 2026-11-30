@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="CI-Medic", version="0.1.0")
 
@@ -62,14 +63,52 @@ async def sse_events() -> StreamingResponse:
     return StreamingResponse(gen(), media_type="text/event-stream")
 
 
+@app.get("/status")
+def get_status() -> dict[str, Any]:
+    reports = list(Path("reports").glob("*.md")) if Path("reports").exists() else []
+    return {
+        "status": "killed" if Path("KILL").exists() else "idle",
+        "killed": Path("KILL").exists(),
+        "run_count": len(reports),
+        "dry_run": True,
+    }
+
+
 @app.get("/incidents")
 def list_incidents() -> dict[str, Any]:
     reports_dir = Path("reports")
     items = []
     if reports_dir.exists():
-        for p in sorted(reports_dir.glob("*.md")):
-            items.append({"run_id": p.stem, "report_path": str(p)})
+        for p in sorted(reports_dir.glob("*.md"), reverse=True):
+            txt = p.read_text(encoding="utf-8", errors="replace")
+            status = "escalated"
+            for line in txt.splitlines():
+                if "**Outcome:**" in line:
+                    status = line.split("**Outcome:**", 1)[1].strip()
+                    break
+            items.append({"run_id": p.stem, "report_path": str(p), "status": status})
     return {"incidents": items}
+
+
+@app.get("/incidents/{run_id}/audit")
+def get_incident_audit(run_id: str) -> dict[str, Any]:
+    from ci_medic.audit import replay_trace
+
+    for candidate in [Path("traces") / f"real_{run_id}.jsonl", Path("traces") / f"mock_{run_id}.jsonl"]:
+        if candidate.exists():
+            return {"run_id": run_id, "trace_path": str(candidate), "records": replay_trace(candidate)}
+    return {"run_id": run_id, "trace_path": None, "records": []}
+
+
+@app.get("/incidents/{run_id}/verify")
+def verify_incident_audit(run_id: str) -> dict[str, Any]:
+    from ci_medic.audit import verify_trace
+
+    for candidate in [Path("traces") / f"real_{run_id}.jsonl", Path("traces") / f"mock_{run_id}.jsonl"]:
+        if candidate.exists():
+            ok, msg = verify_trace(candidate)
+            return {"run_id": run_id, "intact": ok, "message": msg}
+    return {"run_id": run_id, "intact": False, "message": "Trace not found"}
 
 
 @app.get("/reports/{run_id}")
@@ -126,3 +165,26 @@ es.onmessage = (e) => {
 };
 </script>
 </body></html>"""
+
+
+_DIST_DIR = Path("dashboard/dist")
+
+
+@app.get("/")
+def root_redirect():
+    if (_DIST_DIR / "index.html").exists():
+        return RedirectResponse(url="/app")
+    return RedirectResponse(url="/monitor")
+
+
+if (_DIST_DIR / "assets").exists():
+    app.mount("/app/assets", StaticFiles(directory=str(_DIST_DIR / "assets")), name="app-assets")
+
+
+@app.get("/app")
+@app.get("/app/{full_path:path}")
+def serve_spa(full_path: str = ""):
+    index = _DIST_DIR / "index.html"
+    if index.exists():
+        return FileResponse(index)
+    raise HTTPException(status_code=404, detail="Dashboard not built")

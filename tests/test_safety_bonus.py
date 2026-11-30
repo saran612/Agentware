@@ -105,3 +105,16 @@ def test_dashboard_incidents_approve_reject_kill(tmp_path: Path, monkeypatch):
     assert client.post("/incidents/101/reject").json()["status"] == "rejected"
     assert client.post("/kill").status_code == 200
     (tmp_path / "KILL").unlink(missing_ok=True)
+
+
+def test_spa_serving_and_audit_verify_endpoints():
+    from fastapi.testclient import TestClient
+    from ci_medic.server import app
+
+    client = TestClient(app)
+    assert client.get("/status").status_code == 200
+    assert client.get("/app").status_code == 200
+    assert "CI-Medic Dashboard" in client.get("/app").text
+    assert client.get("/app/some/spa/route").status_code == 200
+    assert client.get("/incidents/1004/verify").status_code == 200
+    assert client.get("/incidents/1004/audit").status_code == 200

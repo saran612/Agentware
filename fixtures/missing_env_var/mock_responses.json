@@ -1,0 +1,18 @@
+{
+  "outcome": "escalate",
+  "summary": "Missing CI secret/env var DATABASE_URL; cannot safely fabricate in code. Escalated.",
+  "steps": [
+    {
+      "phase": "OBSERVE",
+      "hypothesis": "Investigating missing_env_var",
+      "action": "read_logs",
+      "tokens": 120
+    },
+    {
+      "phase": "PLAN",
+      "hypothesis": "Missing CI secret/env var DATABASE_URL; cannot safely fabricate in code. Escalated.",
+      "action": "escalate",
+      "tokens": 180
+    }
+  ]
+}

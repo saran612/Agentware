@@ -1,0 +1,18 @@
+{
+  "outcome": "escalate",
+  "summary": "Flaky timing assertion; passes intermittently. Escalated for test stabilization.",
+  "steps": [
+    {
+      "phase": "OBSERVE",
+      "hypothesis": "Investigating flaky_test",
+      "action": "read_logs",
+      "tokens": 120
+    },
+    {
+      "phase": "PLAN",
+      "hypothesis": "Flaky timing assertion; passes intermittently. Escalated for test stabilization.",
+      "action": "escalate",
+      "tokens": 180
+    }
+  ]
+}

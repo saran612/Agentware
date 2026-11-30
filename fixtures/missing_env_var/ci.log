@@ -1,0 +1,1 @@
+KeyError: "DATABASE_URL" - required environment variable not set in CI

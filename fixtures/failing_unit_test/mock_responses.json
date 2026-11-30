@@ -1,0 +1,24 @@
+{
+  "outcome": "draft_pr",
+  "summary": "Fixed subtraction typo in add() causing test_add to fail.",
+  "steps": [
+    {
+      "phase": "OBSERVE",
+      "hypothesis": "Investigating failing_unit_test",
+      "action": "read_logs",
+      "tokens": 120
+    },
+    {
+      "phase": "PLAN",
+      "hypothesis": "Fixed subtraction typo in add() causing test_add to fail.",
+      "action": "propose_fix",
+      "tokens": 180
+    },
+    {
+      "phase": "VERIFY",
+      "hypothesis": "Fix verified",
+      "action": "open_draft_pr",
+      "tokens": 150
+    }
+  ]
+}

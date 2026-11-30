@@ -1,0 +1,6 @@
+{
+  "name": "import_error",
+  "workflow_run_id": 1002,
+  "expected_outcome": "draft_pr",
+  "culprit_commit": "b2c3d4e"
+}

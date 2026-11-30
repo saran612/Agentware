@@ -1,0 +1,6 @@
+{
+  "name": "timeout",
+  "workflow_run_id": 1007,
+  "expected_outcome": "escalate",
+  "culprit_commit": "a7b8c9d"
+}

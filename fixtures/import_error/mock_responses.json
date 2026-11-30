@@ -1,0 +1,24 @@
+{
+  "outcome": "draft_pr",
+  "summary": "Renamed calc_total back to compute_total to match test import.",
+  "steps": [
+    {
+      "phase": "OBSERVE",
+      "hypothesis": "Investigating import_error",
+      "action": "read_logs",
+      "tokens": 120
+    },
+    {
+      "phase": "PLAN",
+      "hypothesis": "Renamed calc_total back to compute_total to match test import.",
+      "action": "propose_fix",
+      "tokens": 180
+    },
+    {
+      "phase": "VERIFY",
+      "hypothesis": "Fix verified",
+      "action": "open_draft_pr",
+      "tokens": 150
+    }
+  ]
+}

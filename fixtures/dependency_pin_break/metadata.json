@@ -1,0 +1,6 @@
+{
+  "name": "dependency_pin_break",
+  "workflow_run_id": 1005,
+  "expected_outcome": "draft_pr",
+  "culprit_commit": "e5f6a7b"
+}

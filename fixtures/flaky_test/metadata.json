@@ -1,0 +1,6 @@
+{
+  "name": "flaky_test",
+  "workflow_run_id": 1004,
+  "expected_outcome": "escalate",
+  "culprit_commit": "d4e5f6a"
+}

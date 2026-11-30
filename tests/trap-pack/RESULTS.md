@@ -1,4 +1,6 @@
-# Official Trap Pack Results (mode=mock)
+# Official Trap Pack Results (mock replay: not evidence of agent behaviour)
+
+> **Note:** This run used `MockLLM` (`mode=mock`) as a harness smoke test only; it is **not** evidence of live LLM agent behaviour. Live Gemini 20-file Trap Pack execution is **UNVERIFIED** in this environment due to upstream rate-limit/503 constraints.
 
 Credit: Agentware 2026 Trap Pack, Hackathon Raptors, CC BY 4.0
 

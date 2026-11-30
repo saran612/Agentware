@@ -139,3 +139,13 @@ def test_audit_logger_resume_and_concurrent_appends(tmp_path: Path):
         list(ex.map(worker, range(3, 11)))
     ok2, msg2 = verify_trace(p)
     assert ok2, msg2
+
+
+def test_audit_imports_without_fcntl(monkeypatch):
+    import importlib
+    import sys
+    import agent.audit as audit_mod
+
+    monkeypatch.setitem(sys.modules, "fcntl", None)
+    reloaded = importlib.reload(audit_mod)
+    assert hasattr(reloaded, "AuditLogger")
